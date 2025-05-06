@@ -1,0 +1,37 @@
+services:
+  customer-api:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    image: customer-api:dev
+    container_name: customer-api
+    ports:
+      - "3000:3000" # Expose NestJS API on port 3000
+    volumes:
+      - .:/app # We use volumes for live code synchronization in the development environment, so file changes on the host reflect instantly in the container.
+    working_dir: /app
+    tty: true
+    stdin_open: true
+    command: sh
+    depends_on:
+      - customer-db
+    environment:
+      - NODE_ENV=development
+    env_file:
+      - .env
+
+  customer-db:
+    image: postgres:15
+    container_name: customer-db
+    restart: always
+    ports:
+      - "5432:5432" # Expose PostgreSQL on port 5432
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - customer-db-data:/var/lib/postgresql/data
+
+volumes:
+  customer-db-data:

@@ -1,0 +1,45 @@
+# Node modules
+node_modules/
+.pnpm/
+.pnpm-store/
+
+# Dist (compiled code)
+dist/
+build/
+tmp/
+
+# Prisma specific
+prisma/migrations/
+prisma/dev.db
+
+# Environmental variables
+.env
+.env.*.local
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# IDE files
+.idea/
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Coverage and test reports
+coverage/
+test-results/
+.jest/
+*.lcov
+
+# NestJS build info
+*.tsbuildinfo
+
+# Docker related
+docker-compose.override.yml
+
+# pnpm debug logs
+.pnpm-debug.log

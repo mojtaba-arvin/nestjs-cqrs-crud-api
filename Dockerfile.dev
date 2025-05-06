@@ -1,0 +1,14 @@
+# For development environment setup (e.g., using volumes, specific dependencies)
+FROM node:18-alpine
+
+# Set working directory
+WORKDIR /app
+
+# Install pnpm
+RUN corepack enable && corepack prepare pnpm@10.10.0 --activate
+
+# COPY . .
+# We use volumes in docker-compose for live code synchronization
+
+CMD ["sh"]
+
