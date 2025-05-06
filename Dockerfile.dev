@@ -4,11 +4,37 @@ FROM node:18-alpine
 # Set working directory
 WORKDIR /app
 
-# Install pnpm
+# Install pnpm as root (since we need root access to install global packages)
 RUN corepack enable && corepack prepare pnpm@10.10.0 --activate
 
 # COPY . .
-# We use volumes in docker-compose for live code synchronization
+# We use volumes for live development (bind mount) which requires proper permission handling
+# Key decisions:
+# 1. Using dynamic user assignment (via compose) to match host permissions
+# 2. Keeping pnpm installation global but user-specific
+# 3. Separating root/non-root operations for security
+# 4. Explicit permission setting for /app to ensure writability
 
+# Create appuser with dynamic UID/GID
+RUN addgroup -S appgroup && \
+    adduser -S appuser -G appgroup
+
+# Set up pnpm environment
+ENV PNPM_HOME=/home/appuser/.pnpm-global
+ENV PATH=$PNPM_HOME:$PATH
+RUN mkdir -p /home/appuser/.pnpm-global && \
+    chown -R appuser:appgroup /home/appuser/.pnpm-global
+
+# Switch to the non-root user
+USER appuser
+
+# Install NestJS CLI globally (after switching to non-root user)
+RUN pnpm add -g @nestjs/cli
+
+# Set directory permissions
+USER root
+RUN chown -R appuser:appgroup /app
+USER appuser
+
+# Default shell
 CMD ["sh"]
-

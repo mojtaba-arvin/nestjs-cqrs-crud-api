@@ -17,6 +17,8 @@ services:
       - customer-db
     environment:
       - NODE_ENV=development
+      - CHOKIDAR_USEPOLLING=true
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     env_file:
       - .env
 
