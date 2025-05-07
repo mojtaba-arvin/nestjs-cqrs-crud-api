@@ -14,7 +14,14 @@ describe('Customer Entity', () => {
   let customer: Customer;
 
   beforeEach(() => {
-    customer = new Customer(customerData);
+    customer = Customer.create(customerData.id, {
+      firstName: customerData.firstName,
+      lastName: customerData.lastName,
+      dateOfBirth: customerData.dateOfBirth,
+      email: customerData.email,
+      phone: customerData.phone,
+      bankAccount: customerData.bankAccount,
+    });
   });
 
   it('should create a Customer instance', () => {
