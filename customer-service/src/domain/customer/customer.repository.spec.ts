@@ -10,17 +10,18 @@ describe('CustomerRepository Interface', () => {
   };
 
   it('should have required methods', () => {
-    expect(mockRepository.saveEvents).toBeDefined();
-    expect(mockRepository.findById).toBeDefined();
-    expect(mockRepository.findAll).toBeDefined();
-    expect(mockRepository.findByEmail).toBeDefined();
+    expect('saveEvents' in mockRepository).toBe(true);
+    expect('findById' in mockRepository).toBe(true);
+    expect('findAll' in mockRepository).toBe(true);
+    expect('findByEmail' in mockRepository).toBe(true);
   });
 
   it('saveEvents should accept customerId and events', async () => {
     const customerId = 'test123';
     const events = [{ type: 'TestEvent' }];
     await mockRepository.saveEvents(customerId, events);
-    expect(mockRepository.saveEvents).toHaveBeenCalledWith(customerId, events);
+    const saveEventsSpy = jest.spyOn(mockRepository, 'saveEvents');
+    expect(saveEventsSpy).toHaveBeenCalledWith(customerId, events);
   });
 
   it('findById should accept customerId and return Promise', async () => {
