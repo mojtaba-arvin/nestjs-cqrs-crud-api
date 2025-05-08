@@ -10,8 +10,8 @@ describe('CustomerAggregate', () => {
     lastName: 'Doe',
     dateOfBirth: new Date('1990-01-01'),
     email: 'customer@example.com',
-    phone: '1234567890',
-    bankAccount: 'DE1234567890',
+    phone: '+14155552671',
+    bankAccount: 'DE44500105175407324931',
   });
 
   it('should correctly apply CustomerCreatedEvent and build the customer', () => {
@@ -31,7 +31,7 @@ describe('CustomerAggregate', () => {
 
     const updatedEvent = new CustomerUpdatedEvent('customer@example.com', {
       firstName: 'Jane',
-      phone: '0987654321',
+      phone: '+14155552671',
     });
 
     const aggregate = CustomerAggregate.reconstruct([
@@ -41,7 +41,7 @@ describe('CustomerAggregate', () => {
 
     expect(aggregate.customer.firstName).toBe('Jane');
     expect(aggregate.customer.lastName).toBe('Doe'); // unchanged
-    expect(aggregate.customer.phone).toBe('0987654321');
+    expect(aggregate.customer.phone).toBe('+14155552671');
     expect(aggregate.version).toBe(2);
   });
 
