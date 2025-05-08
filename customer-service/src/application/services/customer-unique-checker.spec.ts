@@ -34,8 +34,8 @@ describe('CustomerUniqueChecker', () => {
         lastName: 'Doe',
         dateOfBirth: new Date('1990-01-01'),
         email: 'john.doe@example.com',
-        phone: '12345678',
-        bankAccount: 'IR1234567890',
+        phone: '+14155552671',
+        bankAccount: 'DE44500105175407324931',
       }),
     ]);
     const input = {
@@ -56,8 +56,8 @@ describe('CustomerUniqueChecker', () => {
         lastName: 'smith',
         dateOfBirth: new Date('1995-05-05'),
         email: 'jd@example.com',
-        phone: '12345678',
-        bankAccount: 'IR1234567890',
+        phone: '+14155552671',
+        bankAccount: 'DE44500105175407324931',
       }),
     ]);
 
