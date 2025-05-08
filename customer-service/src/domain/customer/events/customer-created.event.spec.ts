@@ -9,7 +9,7 @@ describe('CustomerCreatedEvent', () => {
       lastName: 'Doe',
       dateOfBirth: new Date('1990-01-01'),
       email: 'john.doe@example.com',
-      phone: '+1234567890',
+      phone: '+14155552671',
       bankAccount: 'DE89370400440532013000',
     });
 
