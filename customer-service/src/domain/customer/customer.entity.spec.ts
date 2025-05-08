@@ -1,4 +1,7 @@
 import { Customer } from './customer.entity';
+import { Email } from './value-objects/email';
+import { PhoneNumber } from './value-objects/phone-number';
+import { BankAccountNumber } from './value-objects/bank-account';
 
 describe('Customer Entity', () => {
   const customerData = {
@@ -7,20 +10,24 @@ describe('Customer Entity', () => {
     lastName: 'Nivren',
     dateOfBirth: new Date('1990-01-01'),
     email: 'moj.Nivren@example.com',
-    phone: '+11234567890',
+    phone: '+14155552671',
     bankAccount: 'GB82WEST12345698765432',
   };
 
   let customer: Customer;
 
   beforeEach(() => {
+    const email = new Email(customerData.email);
+    const phone = new PhoneNumber(customerData.phone, 'US');
+    const bankAccount = new BankAccountNumber(customerData.bankAccount);
+
     customer = Customer.create(customerData.id, {
       firstName: customerData.firstName,
       lastName: customerData.lastName,
       dateOfBirth: customerData.dateOfBirth,
-      email: customerData.email,
-      phone: customerData.phone,
-      bankAccount: customerData.bankAccount,
+      email: email.getValue(),
+      phone: phone.getValue(),
+      bankAccount: bankAccount.getValue(),
     });
   });
 
@@ -45,14 +52,18 @@ describe('Customer Entity', () => {
   });
 
   it('should have correct email', () => {
-    expect(customer.email).toBe(customerData.email);
+    expect(customer.email).toBe(new Email(customerData.email).getValue());
   });
 
   it('should have correct phone number', () => {
-    expect(customer.phone).toBe(customerData.phone);
+    expect(customer.phone).toBe(
+      new PhoneNumber(customerData.phone, 'US').getValue(),
+    );
   });
 
   it('should have correct bank account number', () => {
-    expect(customer.bankAccount).toBe(customerData.bankAccount);
+    expect(customer.bankAccount).toBe(
+      new BankAccountNumber(customerData.bankAccount).getValue(),
+    );
   });
 });
