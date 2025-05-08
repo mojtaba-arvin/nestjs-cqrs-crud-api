@@ -12,6 +12,9 @@ export class PhoneNumber {
   private readonly value: string;
 
   constructor(phoneNumber: string, countryCode: string = 'IR') {
+    if (!phoneNumber) {
+      throw new BadRequestException('Phone number cannot be empty');
+    }
     try {
       // Explicitly type the parsed number
       const parsedNumber: GooglePhoneNumber = phoneUtil.parse(

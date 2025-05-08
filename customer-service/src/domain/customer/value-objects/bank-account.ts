@@ -4,6 +4,9 @@ export class BankAccountNumber {
   private readonly value: string;
 
   constructor(accountNumber: string) {
+    if (!accountNumber) {
+      throw new BadRequestException('Bank account cannot be empty');
+    }
     if (!BankAccountNumber.isValidIBAN(accountNumber)) {
       throw new BadRequestException('Invalid bank account number format');
     }
