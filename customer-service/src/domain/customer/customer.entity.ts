@@ -1,12 +1,15 @@
+import { Email } from './value-objects/email';
+import { PhoneNumber } from './value-objects/phone-number';
+import { BankAccountNumber } from './value-objects/bank-account';
+
 export interface CustomerProps {
   firstName: string;
   lastName: string;
   dateOfBirth: Date;
-  email: string;
-  phone: string;
-  bankAccount: string;
+  email: Email;
+  phone: PhoneNumber;
+  bankAccount: BankAccountNumber;
 }
-
 export class Customer {
   private readonly props: CustomerProps;
   private readonly _id: string;
@@ -16,8 +19,39 @@ export class Customer {
     this.props = props;
   }
 
-  public static create(id: string, props: CustomerProps): Customer {
+  public static create(
+    id: string,
+    rawProps: {
+      firstName: string;
+      lastName: string;
+      dateOfBirth: Date;
+      email: string;
+      phone: string;
+      bankAccount: string;
+    },
+  ): Customer {
+    const { firstName, lastName, dateOfBirth, email, phone, bankAccount } =
+      rawProps;
+
     // validates the input data
+
+    if (!firstName?.trim() || !lastName?.trim()) {
+      throw new Error('First name and last name are required');
+    }
+
+    if (dateOfBirth > new Date()) {
+      throw new Error('Date of birth cannot be in the future');
+    }
+
+    const props: CustomerProps = {
+      firstName,
+      lastName,
+      dateOfBirth,
+      email: new Email(email),
+      phone: new PhoneNumber(phone),
+      bankAccount: new BankAccountNumber(bankAccount),
+    };
+
     return new Customer(id, props);
   }
 
@@ -39,14 +73,14 @@ export class Customer {
   }
 
   get email(): string {
-    return this.props.email;
+    return this.props.email.getValue();
   }
 
   get phone(): string {
-    return this.props.phone;
+    return this.props.phone.getValue();
   }
 
   get bankAccount(): string {
-    return this.props.bankAccount;
+    return this.props.bankAccount.getValue();
   }
 }
