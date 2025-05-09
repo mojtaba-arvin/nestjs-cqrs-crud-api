@@ -29,6 +29,9 @@ importers:
       google-libphonenumber:
         specifier: ^3.2.40
         version: 3.2.40
+      iban:
+        specifier: ^0.0.14
+        version: 0.0.14
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
@@ -2114,6 +2117,9 @@ packages:
   human-signals@2.1.0:
     resolution: {integrity: sha512-B4FFZ6q/T2jhhksgkbEW3HBvWIfDW85snkQgawt07S7J5QXTk6BkNV+0yAeZrM5QpMAdYlocGoljn0sJ/WQkFw==}
     engines: {node: '>=10.17.0'}
+
+  iban@0.0.14:
+    resolution: {integrity: sha512-+rocNKk+Ga9m8Lr9fTMWd+87JnsBrucm0ZsIx5ROOarZlaDLmd+FKdbtvb0XyoBw9GAFOYG2GuLqoNB16d+p3w==}
 
   iconv-lite@0.4.24:
     resolution: {integrity: sha512-v3MXnZAcvnywkTUEZomIActle7RXXeedOR31wwl7VlyoXO4Qi9arvSenNQWne1TcRwhCL1HwLI21bEqdpj8/rA==}
@@ -5712,6 +5718,8 @@ snapshots:
       resolve-alpn: 1.2.1
 
   human-signals@2.1.0: {}
+
+  iban@0.0.14: {}
 
   iconv-lite@0.4.24:
     dependencies:
