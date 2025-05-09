@@ -3,6 +3,7 @@ import { Customer } from '../customer.entity';
 
 export class CustomerCreatedEvent implements IEvent {
   public readonly payload: {
+    id: string;
     firstName: string;
     lastName: string;
     dateOfBirth: Date;
@@ -13,6 +14,7 @@ export class CustomerCreatedEvent implements IEvent {
 
   constructor(customer: Customer) {
     this.payload = {
+      id: customer.id,
       firstName: customer.firstName,
       lastName: customer.lastName,
       dateOfBirth: customer.dateOfBirth,
