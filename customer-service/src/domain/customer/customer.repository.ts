@@ -2,6 +2,10 @@ import { Customer } from './customer.entity';
 
 export interface CustomerRepository {
   /**
+   * Generates a new unique customer ID
+   */
+  nextId(): Promise<string>;
+  /**
    * Persists domain events related to a specific customer.
    * This is essential for event sourcing.
    */
