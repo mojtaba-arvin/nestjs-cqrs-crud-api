@@ -1,11 +1,11 @@
-import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
+import { CommandHandler, ICommandHandler, EventPublisher } from '@nestjs/cqrs';
+import { Inject } from '@nestjs/common';
+import { BusinessRuleValidationException } from '../../common/exceptions/business-rule-validation.exception';
 import { CreateCustomerCommand } from '../command/create-customer.command';
 import { CustomerRepository } from '../../domain/customer/customer.repository';
 import { Customer } from '../../domain/customer/customer.entity';
 import { CustomerUniqueChecker } from '../services/customer-unique-checker';
 import { EmailUniqueChecker } from '../services/email-unique-checker';
-import { EventPublisher } from '@nestjs/cqrs';
-import { Inject } from '@nestjs/common';
 
 @CommandHandler(CreateCustomerCommand)
 export class CreateCustomerHandler
@@ -85,13 +85,5 @@ export class CreateCustomerHandler
         'This email address is already registered',
       );
     }
-  }
-}
-
-// Custom exception for business rules
-export class BusinessRuleValidationException extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'BusinessRuleValidationException';
   }
 }
