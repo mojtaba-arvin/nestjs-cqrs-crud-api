@@ -1,3 +1,4 @@
+import { AggregateRoot } from '@nestjs/cqrs';
 import { Email } from '../../common/validations/email.validator';
 import { PhoneNumber } from '../../common/validations/phone-number.validator';
 import { BankAccountNumber } from '../../common/validations/bank-account.validator';
@@ -10,11 +11,12 @@ export interface CustomerProps {
   phone: PhoneNumber;
   bankAccount: BankAccountNumber;
 }
-export class Customer {
+export class Customer extends AggregateRoot {
   private readonly props: CustomerProps;
   private readonly _id: string;
 
   private constructor(id: string, props: CustomerProps) {
+    super();
     this._id = id;
     this.props = props;
   }
