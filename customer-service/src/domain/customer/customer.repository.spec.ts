@@ -3,6 +3,7 @@ import { CustomerRepository } from './customer.repository';
 describe('CustomerRepository Interface', () => {
   // Minimal mock that just tracks method calls
   const mockRepository: CustomerRepository = {
+    nextId: jest.fn().mockResolvedValue('mock-id'),
     saveEvents: jest.fn().mockResolvedValue(undefined),
     findById: jest.fn().mockResolvedValue(null),
     findAll: jest.fn().mockResolvedValue([]),
@@ -10,10 +11,16 @@ describe('CustomerRepository Interface', () => {
   };
 
   it('should have required methods', () => {
+    expect('nextId' in mockRepository).toBe(true);
     expect('saveEvents' in mockRepository).toBe(true);
     expect('findById' in mockRepository).toBe(true);
     expect('findAll' in mockRepository).toBe(true);
     expect('findByEmail' in mockRepository).toBe(true);
+  });
+
+  it('nextId should return a string ID', async () => {
+    const id = await mockRepository.nextId();
+    expect(typeof id).toBe('string');
   });
 
   it('saveEvents should accept customerId and events', async () => {
