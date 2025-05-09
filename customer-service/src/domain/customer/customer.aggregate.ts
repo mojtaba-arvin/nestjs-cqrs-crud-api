@@ -8,6 +8,7 @@ export class CustomerAggregate {
   private _customer: Customer | null = null;
   private _version: number = 0;
   private _isDeleted: boolean = false;
+  private _uncommittedEvents: IEvent[] = [];
 
   constructor(private readonly id?: string) {}
 
@@ -24,6 +25,10 @@ export class CustomerAggregate {
 
   get isDeleted(): boolean {
     return this._isDeleted;
+  }
+
+  get uncommittedEvents(): IEvent[] {
+    return this._uncommittedEvents;
   }
 
   /**
@@ -53,7 +58,7 @@ export class CustomerAggregate {
       throw new Error('First event must be CustomerCreatedEvent');
     }
 
-    const aggregate = new CustomerAggregate(firstEvent.payload.email);
+    const aggregate = new CustomerAggregate(firstEvent.payload.id);
     events.forEach((event) => aggregate.applyEvent(event));
     return aggregate;
   }
@@ -66,15 +71,17 @@ export class CustomerAggregate {
       throw new Error('Customer already created');
     }
 
-    const id = event.payload.email;
-    this._customer = Customer.create(id, {
-      firstName: event.payload.firstName,
-      lastName: event.payload.lastName,
-      dateOfBirth: event.payload.dateOfBirth,
-      email: event.payload.email,
-      phone: event.payload.phone,
-      bankAccount: event.payload.bankAccount,
-    });
+    this._customer = Customer.create(
+      event.payload.id, // Use the id from event
+      {
+        firstName: event.payload.firstName,
+        lastName: event.payload.lastName,
+        dateOfBirth: event.payload.dateOfBirth,
+        email: event.payload.email,
+        phone: event.payload.phone,
+        bankAccount: event.payload.bankAccount,
+      },
+    );
   }
 
   /**
@@ -110,6 +117,34 @@ export class CustomerAggregate {
       throw new Error('Cannot delete a non-existent customer');
     }
     this._isDeleted = true;
+  }
+
+  /**
+   * Marks the customer for deletion and generates deletion event
+   */
+  public delete(): void {
+    if (this._isDeleted) {
+      throw new Error('Customer already deleted');
+    }
+    if (!this._customer) {
+      throw new Error('Cannot delete a non-existent customer');
+    }
+    this.apply(new CustomerDeletedEvent(this._customer.id));
+  }
+
+  /**
+   * Applies an event immediately and adds it to uncommitted events
+   */
+  public apply(event: IEvent): void {
+    this.applyEvent(event);
+    this._uncommittedEvents.push(event);
+  }
+
+  /**
+   * Commits all uncommitted events
+   */
+  public commit(): void {
+    this._uncommittedEvents = [];
   }
 
   /**
