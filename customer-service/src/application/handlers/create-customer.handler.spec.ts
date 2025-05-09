@@ -1,12 +1,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { EventPublisher } from '@nestjs/cqrs';
+import { BusinessRuleValidationException } from '../../common/exceptions/business-rule-validation.exception';
 import { CreateCustomerHandler } from './create-customer.handler';
 import { CreateCustomerCommand } from '../command/create-customer.command';
 import { CustomerRepository } from '../../domain/customer/customer.repository';
 import { CustomerUniqueChecker } from '../services/customer-unique-checker';
 import { EmailUniqueChecker } from '../services/email-unique-checker';
-import { EventPublisher } from '@nestjs/cqrs';
 import { Customer } from '../../domain/customer/customer.entity';
-import { BusinessRuleValidationException } from './create-customer.handler';
 
 describe('CreateCustomerHandler', () => {
   let handler: CreateCustomerHandler;
