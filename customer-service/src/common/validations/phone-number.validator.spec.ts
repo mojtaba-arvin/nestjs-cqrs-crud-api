@@ -1,4 +1,4 @@
-import { PhoneNumber } from './phone-number';
+import { PhoneNumber } from './phone-number.validator';
 import { BadRequestException } from '@nestjs/common';
 
 describe('PhoneNumber Value Object', () => {

@@ -1,4 +1,4 @@
-import { BankAccountNumber } from './bank-account';
+import { BankAccountNumber } from './bank-account.validator';
 import { BadRequestException } from '@nestjs/common';
 
 describe('BankAccountNumber', () => {

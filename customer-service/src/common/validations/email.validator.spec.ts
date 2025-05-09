@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { Email } from './email';
+import { Email } from './email.validator';
 
 describe('Email Value Object', () => {
   it('accepts a valid email without throwing', () => {
