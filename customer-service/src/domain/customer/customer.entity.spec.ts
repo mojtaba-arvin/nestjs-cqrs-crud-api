@@ -1,7 +1,7 @@
 import { Customer } from './customer.entity';
-import { Email } from './value-objects/email';
-import { PhoneNumber } from './value-objects/phone-number';
-import { BankAccountNumber } from './value-objects/bank-account';
+import { Email } from '../../common/validations/email.validator';
+import { PhoneNumber } from '../../common/validations/phone-number.validator';
+import { BankAccountNumber } from '../../common/validations/bank-account.validator';
 
 describe('Customer Entity', () => {
   const customerData = {
