@@ -1,5 +1,5 @@
 import { IQueryHandler, QueryHandler } from '@nestjs/cqrs';
-import { Inject } from '@nestjs/common';
+import { Inject, NotFoundException } from '@nestjs/common';
 import { GetCustomerQuery } from '../queries/get-customer.query';
 import { CustomerRepository } from '../../domain/customer/customer.repository';
 import { Customer } from '../../domain/customer/customer.entity';
@@ -22,7 +22,7 @@ export class GetCustomerHandler implements IQueryHandler<GetCustomerQuery> {
 
       if (!customer) {
         // this.logger.debug(`Customer not found with ID: ${id}`);
-        return null;
+        throw new NotFoundException(`Customer with ID ${id} not found`);
       }
 
       // TODO: Add DTO mapping when interface layer is implemented
