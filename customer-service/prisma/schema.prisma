@@ -13,7 +13,7 @@ model Customer {
   lastName      String
   dateOfBirth   DateTime
   email         String   @unique
-  PhoneNumber   String   @db.VarChar(15) // E.164 formatted
+  phone         String   @db.VarChar(15) // E.164 formatted
   bankAccount   String
   isDeleted     Boolean  @default(false)
   createdAt     DateTime @default(now())
