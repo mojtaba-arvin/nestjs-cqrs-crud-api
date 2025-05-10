@@ -1,8 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { CommandBus } from '@nestjs/cqrs';
 import { CustomerController } from './customer.controller';
+import { UpdateCustomerDto } from '../dtos/update-customer.dto';
 import { CreateCustomerDto } from '../dtos/create-customer.dto';
 import { validate as isUUID } from 'uuid';
+import { Customer } from '../../domain/customer/customer.entity';
 
 describe('CustomerController', () => {
   let controller: CustomerController;
@@ -68,5 +70,41 @@ describe('CustomerController', () => {
     };
     expect(executedCommand.dateOfBirth).toBeInstanceOf(Date);
     expect(executedCommand.dateOfBirth.toISOString()).toContain('1990-01-01');
+  });
+
+  describe('PUT /customers/:id', () => {
+    const customerId = '123e4567-e89b-12d3-a456-426614174000';
+    const updateDto: UpdateCustomerDto = {
+      firstName: 'Updated',
+      email: 'updated@example.com',
+    };
+
+    it('should call UpdateCustomerHandler with id and update data', async () => {
+      const mockUpdatedCustomer = Customer.create(customerId, {
+        firstName: 'Updated',
+        lastName: 'Doe',
+        dateOfBirth: new Date('1990-01-01'),
+        email: 'updated@example.com',
+        phone: '+14155552671',
+        bankAccount: 'DE44500105175407324931',
+      });
+      commandBus.execute.mockResolvedValue(mockUpdatedCustomer);
+      const result = await controller.update(customerId, updateDto);
+      expect(commandBus.execute).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: customerId,
+          updates: {
+            firstName: 'Updated',
+            email: 'updated@example.com',
+          },
+        }),
+      );
+      expect(result).toEqual(mockUpdatedCustomer);
+    });
+
+    it('should validate UUID parameter', async () => {
+      const invalidId = 'invalid-id';
+      await expect(controller.update(invalidId, updateDto)).rejects.toThrow();
+    });
   });
 });
