@@ -25,4 +25,16 @@ export interface CustomerRepository {
    * Looks up a customer by email (reconstructed from event stream).
    */
   findByEmail(email: string): Promise<Customer | null>;
+
+  /**
+   * Saves a customer aggregate, which may include creating or updating a customer.
+   * This operation persists the customer state.
+   */
+  save(customer: Customer): Promise<void>;
+
+  /**
+   * Deletes a customer aggregate by its ID.
+   * This operation removes the customer from the storage.
+   */
+  delete(id: string): Promise<void>;
 }
