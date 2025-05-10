@@ -107,4 +107,26 @@ describe('CustomerController', () => {
       await expect(controller.update(invalidId, updateDto)).rejects.toThrow();
     });
   });
+
+  describe('DELETE /customers/:id', () => {
+    const customerId = '123e4567-e89b-12d3-a456-426614174000';
+
+    it('should call DeleteCustomerHandler with id', async () => {
+      commandBus.execute.mockResolvedValue(undefined);
+
+      await controller.delete(customerId);
+
+      expect(commandBus.execute).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: customerId,
+        }),
+      );
+    });
+
+    it('should validate UUID parameter', async () => {
+      const invalidId = 'invalid-id';
+
+      await expect(controller.delete(invalidId)).rejects.toThrow();
+    });
+  });
 });
