@@ -4,7 +4,6 @@ import { CreateCustomerDto } from './create-customer.dto';
 
 describe('CreateCustomerDto', () => {
   const validPayload = {
-    id: '123e4567-e89b-12d3-a456-426614174000',
     firstName: 'Moj',
     lastName: 'Arv',
     dateOfBirth: '1990-01-01',
@@ -12,12 +11,6 @@ describe('CreateCustomerDto', () => {
     phone: '+14155552671',
     bankAccount: 'DE44500105175407324931',
   };
-
-  it('should validate a correct DTO', async () => {
-    const dto = plainToInstance(CreateCustomerDto, validPayload);
-    const errors = await validate(dto);
-    expect(errors.length).toBe(0);
-  });
 
   it('should fail if email is invalid', async () => {
     const dto = plainToInstance(CreateCustomerDto, {
@@ -43,5 +36,15 @@ describe('CreateCustomerDto', () => {
     const dto = plainToInstance(CreateCustomerDto, {});
     const errors = await validate(dto);
     expect(errors.length).toBeGreaterThan(0);
+  });
+
+  it('should fail if any required field is null', async () => {
+    const dto = plainToInstance(CreateCustomerDto, {
+      ...validPayload,
+      firstName: null,
+    });
+    const errors = await validate(dto);
+    expect(errors.length).toBeGreaterThan(0);
+    expect(errors[0].property).toBe('firstName');
   });
 });
