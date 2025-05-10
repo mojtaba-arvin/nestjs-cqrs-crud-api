@@ -13,8 +13,8 @@ import { CreateCustomerDto } from '../dtos/create-customer.dto';
 import { UpdateCustomerDto } from '../dtos/update-customer.dto';
 import { CreateCustomerCommand } from '../../application/command/create-customer.command';
 import { UpdateCustomerCommand } from '../../application/command/update-customer.command';
-import { ApiOperation, ApiResponse, ApiTags, ApiParam } from '@nestjs/swagger';
-import { CreateCustomerDocs } from '../docs/customer.docs';
+import { ApiTags } from '@nestjs/swagger';
+import { CreateCustomerDocs, UpdateCustomerDocs } from '../docs/customer.docs';
 
 @ApiTags('Customers')
 @Controller('customers')
@@ -39,20 +39,7 @@ export class CustomerController {
 
   @Put(':id')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Update a customer' })
-  @ApiParam({ name: 'id', type: String, description: 'Customer ID' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Customer successfully updated',
-  })
-  @ApiResponse({
-    status: HttpStatus.BAD_REQUEST,
-    description: 'Invalid input data',
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: 'Customer not found',
-  })
+  @UpdateCustomerDocs()
   async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() updateCustomerDto: UpdateCustomerDto,
