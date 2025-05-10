@@ -1,5 +1,11 @@
 import { applyDecorators, HttpStatus } from '@nestjs/common';
-import { ApiOperation, ApiResponse, ApiBody, ApiParam } from '@nestjs/swagger';
+import {
+  ApiOperation,
+  ApiResponse,
+  ApiBody,
+  ApiParam,
+  ApiQuery,
+} from '@nestjs/swagger';
 import { CreateCustomerDto } from '../dtos/create-customer.dto';
 import { UpdateCustomerDto } from '../dtos/update-customer.dto';
 import { CustomerResponseDto } from '../dtos/customer-response.dto';
@@ -80,6 +86,18 @@ export function GetCustomerDocs() {
     ApiResponse({
       status: HttpStatus.BAD_REQUEST,
       description: 'Invalid customer ID',
+    }),
+  );
+}
+
+export function GetAllCustomersDocs() {
+  return applyDecorators(
+    ApiOperation({ summary: 'Get all customers' }),
+    ApiQuery({ name: 'limit', required: false, type: Number }),
+    ApiQuery({ name: 'offset', required: false, type: Number }),
+    ApiResponse({
+      status: HttpStatus.OK,
+      description: 'List of customers retrieved successfully',
     }),
   );
 }
