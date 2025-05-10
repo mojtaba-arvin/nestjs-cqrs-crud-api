@@ -1,14 +1,16 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { CommandBus } from '@nestjs/cqrs';
+import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { CustomerController } from './customer.controller';
 import { UpdateCustomerDto } from '../dtos/update-customer.dto';
 import { CreateCustomerDto } from '../dtos/create-customer.dto';
 import { validate as isUUID } from 'uuid';
 import { Customer } from '../../domain/customer/customer.entity';
+import { GetAllCustomersQuery } from '../../application/queries/get-all-customers.query';
 
 describe('CustomerController', () => {
   let controller: CustomerController;
   let commandBus: jest.Mocked<CommandBus>;
+  let queryBus: jest.Mocked<QueryBus>;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -20,11 +22,18 @@ describe('CustomerController', () => {
             execute: jest.fn(),
           },
         },
+        {
+          provide: QueryBus,
+          useValue: {
+            execute: jest.fn(),
+          },
+        },
       ],
     }).compile();
 
     controller = module.get<CustomerController>(CustomerController);
     commandBus = module.get<CommandBus>(CommandBus) as jest.Mocked<CommandBus>;
+    queryBus = module.get<QueryBus>(QueryBus) as jest.Mocked<QueryBus>;
   });
 
   describe('POST /customers', () => {
@@ -127,6 +136,61 @@ describe('CustomerController', () => {
       const invalidId = 'invalid-id';
 
       await expect(controller.delete(invalidId)).rejects.toThrow();
+    });
+  });
+
+  describe('GET /customers', () => {
+    const mockCustomers = [
+      {
+        id: '123e4567-e89b-12d3-a456-426614174000',
+        firstName: 'John',
+        lastName: 'Doe',
+      },
+    ];
+
+    beforeEach(() => {
+      queryBus.execute.mockResolvedValue(mockCustomers);
+    });
+
+    it('should call GetAllCustomersHandler', async () => {
+      const result = await controller.getAll();
+
+      expect(queryBus.execute).toHaveBeenCalledWith(
+        expect.any(GetAllCustomersQuery),
+      );
+      expect(result).toEqual(mockCustomers);
+    });
+
+    it('should pass pagination parameters', async () => {
+      await controller.getAll(10, 20);
+
+      expect(queryBus.execute).toHaveBeenCalledWith(
+        expect.objectContaining({
+          pagination: { limit: 10, offset: 20 },
+        }),
+      );
+    });
+  });
+
+  describe('GET /customers/:id', () => {
+    const customerId = '123e4567-e89b-12d3-a456-426614174000';
+    const mockCustomer = {
+      id: customerId,
+      firstName: 'John',
+      lastName: 'Doe',
+    };
+
+    beforeEach(() => {
+      queryBus.execute.mockResolvedValue(mockCustomer);
+    });
+
+    it('should call GetCustomerHandler with id', async () => {
+      const result = await controller.getById(customerId);
+
+      expect(queryBus.execute).toHaveBeenCalledWith(
+        expect.objectContaining({ id: customerId }),
+      );
+      expect(result).toEqual(mockCustomer);
     });
   });
 });
