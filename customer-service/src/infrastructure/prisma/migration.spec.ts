@@ -31,7 +31,7 @@ describe('Prisma Migrations', () => {
       'lastName',
       'dateOfBirth',
       'email',
-      'PhoneNumber',
+      'phone',
       'bankAccount',
     ];
     const columnNames = customerColumns.map((col: any) => col.column_name);
