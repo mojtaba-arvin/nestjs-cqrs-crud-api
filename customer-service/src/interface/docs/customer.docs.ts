@@ -44,3 +44,22 @@ export function UpdateCustomerDocs() {
     }),
   );
 }
+
+export function DeleteCustomerDocs() {
+  return applyDecorators(
+    ApiOperation({ summary: 'Delete a customer' }),
+    ApiParam({ name: 'id', type: String, description: 'Customer ID' }),
+    ApiResponse({
+      status: HttpStatus.NO_CONTENT,
+      description: 'Customer successfully deleted',
+    }),
+    ApiResponse({
+      status: HttpStatus.NOT_FOUND,
+      description: 'Customer not found',
+    }),
+    ApiResponse({
+      status: HttpStatus.BAD_REQUEST,
+      description: 'Invalid customer ID',
+    }),
+  );
+}
