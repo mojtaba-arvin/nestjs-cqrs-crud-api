@@ -1,5 +1,5 @@
 import { CommandHandler, ICommandHandler, EventPublisher } from '@nestjs/cqrs';
-import { Inject } from '@nestjs/common';
+import { Inject, NotFoundException } from '@nestjs/common';
 import { Customer } from '../../domain/customer/customer.entity';
 import { CustomerRepository } from '../../domain/customer/customer.repository';
 import { EmailUniqueChecker } from '../services/email-unique-checker';
@@ -26,7 +26,7 @@ export class UpdateCustomerHandler
       // Load existing customer
       const customer = await this.repository.findById(id);
       if (!customer) {
-        throw new Error(`Customer ${id} not found`);
+        throw new NotFoundException(`Customer with ID ${id} not found`);
       }
 
       // Check email uniqueness if email is being updated
