@@ -8,6 +8,8 @@ describe('CustomerRepository Interface', () => {
     findById: jest.fn().mockResolvedValue(null),
     findAll: jest.fn().mockResolvedValue([]),
     findByEmail: jest.fn().mockResolvedValue(null),
+    save: jest.fn().mockResolvedValue(undefined),
+    delete: jest.fn().mockResolvedValue(undefined),
   };
 
   it('should have required methods', () => {
@@ -16,6 +18,8 @@ describe('CustomerRepository Interface', () => {
     expect('findById' in mockRepository).toBe(true);
     expect('findAll' in mockRepository).toBe(true);
     expect('findByEmail' in mockRepository).toBe(true);
+    expect('save' in mockRepository).toBe(true);
+    expect('delete' in mockRepository).toBe(true);
   });
 
   it('nextId should return a string ID', async () => {
