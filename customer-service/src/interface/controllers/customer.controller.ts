@@ -2,6 +2,7 @@ import {
   Controller,
   Post,
   Put,
+  Delete,
   Body,
   Param,
   HttpCode,
@@ -9,12 +10,17 @@ import {
   ParseUUIDPipe,
 } from '@nestjs/common';
 import { CommandBus } from '@nestjs/cqrs';
+import { ApiTags } from '@nestjs/swagger';
 import { CreateCustomerDto } from '../dtos/create-customer.dto';
 import { UpdateCustomerDto } from '../dtos/update-customer.dto';
 import { CreateCustomerCommand } from '../../application/command/create-customer.command';
 import { UpdateCustomerCommand } from '../../application/command/update-customer.command';
-import { ApiTags } from '@nestjs/swagger';
-import { CreateCustomerDocs, UpdateCustomerDocs } from '../docs/customer.docs';
+import { DeleteCustomerCommand } from '../../application/command/delete-customer.command';
+import {
+  CreateCustomerDocs,
+  DeleteCustomerDocs,
+  UpdateCustomerDocs,
+} from '../docs/customer.docs';
 
 @ApiTags('Customers')
 @Controller('customers')
@@ -56,5 +62,12 @@ export class CustomerController {
     });
 
     return this.commandBus.execute(command);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @DeleteCustomerDocs()
+  async delete(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    await this.commandBus.execute(new DeleteCustomerCommand(id));
   }
 }
