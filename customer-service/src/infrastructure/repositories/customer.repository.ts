@@ -1,4 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { IEvent } from '@nestjs/cqrs';
 import { PrismaService } from '../prisma/prisma.service';
 import { CustomerRepository } from '../../domain/customer/customer.repository';
@@ -78,7 +82,12 @@ export class CustomerPrismaRepository implements CustomerRepository {
       where: { id, isDeleted: false },
     });
 
-    return customer ? this.toDomain(customer) : null;
+    if (!customer) {
+      // console.log('Customer not found');
+      return null;
+    }
+
+    return this.toDomain(customer);
   }
 
   async findByEmail(email: string): Promise<Customer | null> {
@@ -94,27 +103,43 @@ export class CustomerPrismaRepository implements CustomerRepository {
       where: { isDeleted: false },
     });
 
-    return customers.map(this.toDomain);
+    return customers
+      .map(this.toDomain)
+      .filter((customer): customer is Customer => customer !== null);
   }
 
   async save(customer: Customer): Promise<void> {
     const data = this.toPersistence(customer);
 
-    await this.prisma.customer.upsert({
-      where: { id: customer.id },
-      create: data,
-      update: data,
-    });
+    try {
+      await this.prisma.customer.upsert({
+        where: { id: customer.id },
+        create: data,
+        update: data,
+      });
+    } catch (error) {
+      if (error.code === 'P2002') {
+        throw new ConflictException('Email already exists');
+      }
+      throw error;
+    }
   }
 
   async delete(id: string): Promise<void> {
+    const existing = await this.prisma.customer.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException(`Customer with id=${id} not found`);
+    }
     await this.prisma.customer.update({
       where: { id },
       data: { isDeleted: true },
     });
   }
 
-  private toDomain(raw: any): Customer {
+  private toDomain(raw: any): Customer | null {
+    if (raw.isDeleted) {
+      return null;
+    }
     return Customer.create(raw.id, {
       firstName: raw.firstName,
       lastName: raw.lastName,
