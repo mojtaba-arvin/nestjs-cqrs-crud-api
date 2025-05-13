@@ -5,11 +5,11 @@ import { BankAccountNumber } from '../../common/validations/bank-account.validat
 
 describe('Customer Entity', () => {
   const customerData = {
-    id: '1234',
-    firstName: 'Moj',
-    lastName: 'Nivren',
+    id: '00000000-0000-0000-0000-000000000000',
+    firstName: 'John',
+    lastName: 'Doe',
     dateOfBirth: new Date('1990-01-01'),
-    email: 'moj.Nivren@example.com',
+    email: 'john.doe@example.com',
     phone: '+14155552671',
     bankAccount: 'GB82WEST12345698765432',
   };
@@ -17,18 +17,7 @@ describe('Customer Entity', () => {
   let customer: Customer;
 
   beforeEach(() => {
-    const email = new Email(customerData.email);
-    const phone = new PhoneNumber(customerData.phone, 'US');
-    const bankAccount = new BankAccountNumber(customerData.bankAccount);
-
-    customer = Customer.create(customerData.id, {
-      firstName: customerData.firstName,
-      lastName: customerData.lastName,
-      dateOfBirth: customerData.dateOfBirth,
-      email: email.getValue(),
-      phone: phone.getValue(),
-      bankAccount: bankAccount.getValue(),
-    });
+    customer = Customer.fromInterface(customerData);
   });
 
   it('should create a Customer instance', () => {
