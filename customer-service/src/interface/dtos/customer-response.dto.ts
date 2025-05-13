@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Customer } from 'src/domain/customer/customer.entity';
+import { Customer } from '../../domain/customer/customer.entity';
 
 export class CustomerResponseDto {
   @ApiProperty()
@@ -10,6 +10,9 @@ export class CustomerResponseDto {
 
   @ApiProperty()
   lastName: string;
+
+  @ApiProperty({ format: 'date' })
+  dateOfBirth: Date;
 
   @ApiProperty()
   email: string;
@@ -24,6 +27,7 @@ export class CustomerResponseDto {
     this.id = customer.id;
     this.firstName = customer.firstName;
     this.lastName = customer.lastName;
+    this.dateOfBirth = customer.dateOfBirth;
     this.email = customer.email;
     this.phone = customer.phone;
     this.bankAccount = customer.bankAccount;
