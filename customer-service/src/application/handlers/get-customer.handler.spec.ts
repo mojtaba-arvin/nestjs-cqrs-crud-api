@@ -2,21 +2,14 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { GetCustomerHandler } from './get-customer.handler';
 import { GetCustomerQuery } from '../queries/get-customer.query';
 import { CustomerRepository } from '../../domain/customer/customer.repository';
-import { Customer } from '../../domain/customer/customer.entity';
+import { NotFoundException } from '@nestjs/common';
+import { mockLogger } from '../../../test/mocks/logger.mock';
 
 describe('GetCustomerHandler', () => {
   let handler: GetCustomerHandler;
   let repository: jest.Mocked<CustomerRepository>;
 
-  const customerId = '123e4567-e89b-12d3-a456-426614174000';
-  const mockCustomer = Customer.create(customerId, {
-    firstName: 'John',
-    lastName: 'Doe',
-    dateOfBirth: new Date('1990-01-01'),
-    email: 'john@example.com',
-    phone: '+14155552671',
-    bankAccount: 'DE44500105175407324931',
-  });
+  const mockCustomerId = '123e4567-e89b-12d3-a456-426614174000';
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -28,6 +21,10 @@ describe('GetCustomerHandler', () => {
             findById: jest.fn(),
           },
         },
+        {
+          provide: 'ILogger',
+          useValue: mockLogger,
+        },
       ],
     }).compile();
 
@@ -35,14 +32,45 @@ describe('GetCustomerHandler', () => {
     repository = module.get('CUSTOMER_REPOSITORY');
   });
 
-  it('should return customer entity when found', async () => {
-    repository.findById.mockResolvedValue(mockCustomer);
-    const query = new GetCustomerQuery(customerId);
+  it('should return Customer DTO when found', async () => {
+    // Arrange
+    const mockCustomer = {
+      getCustomer: jest.fn().mockReturnValue({
+        id: mockCustomerId,
+        firstName: 'John',
+        lastName: 'Doe',
+        email: 'john@example.com',
+        dateOfBirth: new Date('1990-01-01'),
+        phone: '+123456789',
+        bankAccount: 'DE44500105175407324931',
+      }),
+    };
 
+    repository.findById.mockResolvedValue(mockCustomer as any);
+    const query = new GetCustomerQuery(mockCustomerId);
+
+    // Act
     const result = await handler.execute(query);
 
-    expect(repository.findById).toHaveBeenCalledWith(customerId);
-    expect(result).toBeInstanceOf(Customer);
-    expect(result?.id).toBe(customerId);
+    // Assert
+    expect(repository.findById).toHaveBeenCalledWith(mockCustomerId);
+    expect(result).toEqual({
+      id: mockCustomerId,
+      firstName: 'John',
+      lastName: 'Doe',
+      email: 'john@example.com',
+      dateOfBirth: expect.any(Date),
+      phone: '+123456789',
+      bankAccount: 'DE44500105175407324931',
+    });
+  });
+
+  it('should throw NotFoundException when customer not found', async () => {
+    // Arrange
+    repository.findById.mockResolvedValue(null);
+    const query = new GetCustomerQuery(mockCustomerId);
+
+    // Act & Assert
+    await expect(handler.execute(query)).rejects.toThrow(NotFoundException);
   });
 });

@@ -8,8 +8,8 @@ describe('GetAllCustomersQuery', () => {
   });
 
   it('should accept optional pagination parameters', () => {
-    const query = new GetAllCustomersQuery({ limit: 10, offset: 20 });
-    expect(query.pagination).toEqual({ limit: 10, offset: 20 });
+    const query = new GetAllCustomersQuery({ limit: 10, page: 1 });
+    expect(query.pagination).toEqual({ limit: 10, page: 1 });
   });
 
   it('should have default empty pagination if not provided', () => {
