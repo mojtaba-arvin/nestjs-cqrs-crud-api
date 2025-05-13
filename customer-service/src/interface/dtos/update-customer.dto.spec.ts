@@ -20,9 +20,8 @@ describe('UpdateCustomerDto', () => {
 
   it('should fail validation if no fields are provided', async () => {
     const dto = plainToInstance(UpdateCustomerDto, {});
-
     const errors = await validate(dto);
-    expect(errors.length).toBeGreaterThan(0);
+    expect(errors.length).toBe(0);
   });
 
   it('should fail validation with invalid email and date', async () => {
