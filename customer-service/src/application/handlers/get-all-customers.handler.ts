@@ -2,37 +2,60 @@ import { IQueryHandler, QueryHandler } from '@nestjs/cqrs';
 import { Inject } from '@nestjs/common';
 import { GetAllCustomersQuery } from '../queries/get-all-customers.query';
 import { CustomerRepository } from '../../domain/customer/customer.repository';
-import { Customer } from '../../domain/customer/customer.entity';
+import { CustomerResponseDto } from '../../interface/dtos/customer-response.dto';
+import { PaginatedResponseDto } from '../../interface/dtos/pagination-response.dto';
+import { IAppLogger } from '../../common/logger/logger.interface';
 
 @QueryHandler(GetAllCustomersQuery)
 export class GetAllCustomersHandler
   implements IQueryHandler<GetAllCustomersQuery>
 {
-  //   private readonly logger = new Logger(GetAllCustomersHandler.name);
-
   constructor(
     @Inject('CUSTOMER_REPOSITORY')
     private readonly repository: CustomerRepository,
-  ) {}
+    @Inject('ILogger') private readonly logger: IAppLogger,
+  ) {
+    this.logger.setContext('GetAllCustomersHandler');
+  }
 
-  async execute(query: GetAllCustomersQuery): Promise<Customer[]> {
+  async execute(
+    query: GetAllCustomersQuery,
+  ): Promise<PaginatedResponseDto<CustomerResponseDto>> {
+    this.logger.debug(
+      'Fetching all customers with pagination',
+      JSON.stringify({
+        page: query.pagination.page,
+        limit: query.pagination.limit,
+      }),
+    );
+
     try {
-      //   this.logger.debug('Fetching all customers');
+      const page = query.pagination.page || 1;
+      const limit = query.pagination.limit || 10;
+      const offset = (page - 1) * limit;
 
-      // TODO: Consider adding pagination support from query.pagination
-      // const { limit, offset } = query.pagination;
+      const [customerAggregates, total] = await Promise.all([
+        this.repository.findAll({
+          limit: Number(limit),
+          offset: Number(offset),
+        }),
+        this.repository.count(),
+      ]);
 
-      // TODO: For event sourcing, we would:
-      // 1. Get all customer IDs from event store
-      // 2. Reconstruct each aggregate
-      // 3. Return the list
+      const customerDtos = customerAggregates.map(
+        (c) => new CustomerResponseDto(c.getCustomer()),
+      );
 
-      const customers = await this.repository.findAll();
-
-      //   this.logger.debug(`Found ${customers.length} customers`);
-      return customers;
+      this.logger.log(
+        `Successfully fetched ${customerDtos.length} of ${total} customers`,
+      );
+      return new PaginatedResponseDto(customerDtos, {
+        total,
+        page,
+        limit,
+      });
     } catch (error) {
-      //   this.logger.error('Failed to fetch customers', error.stack);
+      this.logger.error('Failed to fetch customers', error.stack);
       throw error;
     }
   }

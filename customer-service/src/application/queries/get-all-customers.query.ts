@@ -1,6 +1,6 @@
 interface PaginationOptions {
+  page?: number;
   limit?: number;
-  offset?: number;
 }
 
 export class GetAllCustomersQuery {
@@ -13,8 +13,8 @@ export class GetAllCustomersQuery {
       throw new Error('Limit cannot be negative');
     }
 
-    if (this.pagination.offset && this.pagination.offset < 0) {
-      throw new Error('Offset cannot be negative');
+    if (this.pagination.page && this.pagination.page < 1) {
+      throw new Error('Page must be greater than 0');
     }
   }
 }
