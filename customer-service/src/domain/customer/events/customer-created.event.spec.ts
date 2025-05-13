@@ -4,7 +4,7 @@ import { Customer } from '../customer.entity'; // Import the Customer entity
 describe('CustomerCreatedEvent', () => {
   it('should create a CustomerCreatedEvent with correct payload', () => {
     // Arrange: Create a mock customer
-    const mockCustomer = Customer.create('1', {
+    const mockCustomer = new Customer('00000000-0000-0000-0000-000000000000', {
       firstName: 'John',
       lastName: 'Doe',
       dateOfBirth: new Date('1990-01-01'),

@@ -10,6 +10,7 @@ describe('CustomerRepository Interface', () => {
     findByEmail: jest.fn().mockResolvedValue(null),
     save: jest.fn().mockResolvedValue(undefined),
     delete: jest.fn().mockResolvedValue(undefined),
+    count: jest.fn().mockResolvedValue(0),
   };
 
   it('should have required methods', () => {

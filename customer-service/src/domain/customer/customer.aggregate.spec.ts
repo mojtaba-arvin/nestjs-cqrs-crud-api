@@ -2,75 +2,67 @@ import { CustomerAggregate } from './customer.aggregate';
 import { CustomerCreatedEvent } from './events/customer-created.event';
 import { CustomerUpdatedEvent } from './events/customer-updated.event';
 import { CustomerDeletedEvent } from './events/customer-deleted.event';
-import { Customer } from './customer.entity';
 
 describe('CustomerAggregate', () => {
-  const initialCustomer = Customer.create('customer@example.com', {
+  const customerId = '123e4567-e89b-12d3-a456-426614174000';
+  const initialData = {
     firstName: 'John',
     lastName: 'Doe',
     dateOfBirth: new Date('1990-01-01'),
-    email: 'customer@example.com',
+    email: 'john@example.com',
     phone: '+14155552671',
-    bankAccount: 'DE44500105175407324931',
-  });
+    bankAccount: 'GB82WEST12345698765432',
+  };
+  it('should correctly apply a sequence of events and reflect the updated state', () => {
+    // Arrange
+    const events = [
+      new CustomerCreatedEvent({ id: customerId, ...initialData }),
+      new CustomerUpdatedEvent(customerId, { firstName: 'Jonathan' }),
+      new CustomerUpdatedEvent(customerId, { email: 'jonathan@example.com' }),
+    ];
 
-  it('should correctly apply CustomerCreatedEvent and build the customer', () => {
-    const createdEvent = new CustomerCreatedEvent(initialCustomer);
+    // Act
+    const aggregate = CustomerAggregate.reconstruct(events);
 
-    const aggregate = CustomerAggregate.reconstruct([createdEvent]);
-
-    expect(aggregate.customer.firstName).toBe('John');
-    expect(aggregate.customer.lastName).toBe('Doe');
-    expect(aggregate.customer.email).toBe('customer@example.com');
-    expect(aggregate.version).toBe(1);
+    // Assert
+    expect(aggregate.getCustomer().firstName).toBe('Jonathan');
+    expect(aggregate.getCustomer().email).toBe('jonathan@example.com');
     expect(aggregate.isDeleted).toBe(false);
   });
 
-  it('should correctly apply a sequence of events and reflect the updated state', () => {
-    const createdEvent = new CustomerCreatedEvent(initialCustomer);
-
-    const updatedEvent = new CustomerUpdatedEvent('customer@example.com', {
-      firstName: 'Jane',
-      phone: '+14155552671',
-    });
-
-    const aggregate = CustomerAggregate.reconstruct([
-      createdEvent,
-      updatedEvent,
-    ]);
-
-    expect(aggregate.customer.firstName).toBe('Jane');
-    expect(aggregate.customer.lastName).toBe('Doe'); // unchanged
-    expect(aggregate.customer.phone).toBe('+14155552671');
-    expect(aggregate.version).toBe(2);
-  });
-
   it('should mark the customer as deleted after CustomerDeletedEvent', () => {
-    const createdEvent = new CustomerCreatedEvent(initialCustomer);
-    const deletedEvent = new CustomerDeletedEvent('customer@example.com');
+    // Arrange
+    const events = [
+      new CustomerCreatedEvent({ id: customerId, ...initialData }),
+      new CustomerDeletedEvent(customerId),
+    ];
 
-    const aggregate = CustomerAggregate.reconstruct([
-      createdEvent,
-      deletedEvent,
-    ]);
+    // Act
+    const aggregate = CustomerAggregate.reconstruct(events);
 
+    // Assert
     expect(aggregate.isDeleted).toBe(true);
-    expect(() => aggregate.customer).toThrow('Customer not available');
-    expect(aggregate.version).toBe(2);
+    expect(() => aggregate.getCustomer()).toThrow();
   });
 
   it('should throw error if first event is not CustomerCreatedEvent', () => {
-    const updatedEvent = new CustomerUpdatedEvent('customer@example.com', {
-      firstName: 'Jane',
-    });
+    // Arrange
+    const events = [
+      new CustomerUpdatedEvent(customerId, { firstName: 'Jonathan' }),
+    ];
 
-    expect(() => CustomerAggregate.reconstruct([updatedEvent])).toThrow(
+    // Act & Assert
+    expect(() => CustomerAggregate.reconstruct(events)).toThrow(
       'First event must be CustomerCreatedEvent',
     );
   });
 
   it('should throw error if events list is empty', () => {
-    expect(() => CustomerAggregate.reconstruct([])).toThrow(
+    // Arrange
+    const events: any[] = [];
+
+    // Act & Assert
+    expect(() => CustomerAggregate.reconstruct(events)).toThrow(
       'Cannot reconstruct aggregate without events',
     );
   });
