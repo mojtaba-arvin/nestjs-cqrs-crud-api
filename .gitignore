@@ -26,6 +26,13 @@ pnpm-debug.log*
 .idea/
 .vscode/
 
+# IDE - VSCode
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
 # OS files
 .DS_Store
 Thumbs.db
@@ -47,3 +54,19 @@ docker-compose.override.yml
 
 # Prisma migrations
 customer-service/prisma/migrations/
+
+# temp directory
+.temp
+.tmp
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Diagnostic reports (https://nodejs.org/api/report.html)
+report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+
+# cache
+.eslintcache
