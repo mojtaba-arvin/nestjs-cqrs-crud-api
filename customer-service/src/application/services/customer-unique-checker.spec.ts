@@ -1,17 +1,21 @@
 import { Test } from '@nestjs/testing';
+import { faker } from '@faker-js/faker';
 import { CustomerUniqueChecker } from './customer-unique-checker';
 import type { CustomerRepository } from '../../domain/customer/customer.repository';
-import { Customer } from '../../domain/customer/customer.entity'; // Import the Customer type
+import { CustomerAggregate } from '../../domain/customer/customer.aggregate';
+import { CUSTOMER_INTERFACE } from '../../../test/mocks/customer.mock';
+import { createMockCustomerRepository } from '../../../test/factories/customer-repository.factory';
+import { mockLogger } from '../../../test/mocks/logger.mock';
 
 describe('CustomerUniqueChecker', () => {
   let checker: CustomerUniqueChecker;
   let mockRepository: jest.Mocked<CustomerRepository>;
+  const customerData = CUSTOMER_INTERFACE;
+  let customerAggregate: CustomerAggregate;
 
   beforeEach(async () => {
-    // Mock the CustomerRepository
-    mockRepository = {
-      findAll: jest.fn(),
-    } as unknown as jest.Mocked<CustomerRepository>;
+    customerAggregate = CustomerAggregate.fromCustomer(customerData);
+    mockRepository = createMockCustomerRepository();
 
     const module = await Test.createTestingModule({
       providers: [
@@ -20,6 +24,10 @@ describe('CustomerUniqueChecker', () => {
           provide: 'CUSTOMER_REPOSITORY',
           useValue: mockRepository,
         },
+        {
+          provide: 'ILogger',
+          useValue: mockLogger,
+        },
       ],
     }).compile();
 
@@ -27,21 +35,11 @@ describe('CustomerUniqueChecker', () => {
   });
 
   it('should return true if customer is unique', async () => {
-    // Mock data: No existing customer matches the input
-    mockRepository.findAll.mockResolvedValue([
-      Customer.create('1', {
-        firstName: 'John',
-        lastName: 'Doe',
-        dateOfBirth: new Date('1990-01-01'),
-        email: 'john.doe@example.com',
-        phone: '+14155552671',
-        bankAccount: 'DE44500105175407324931',
-      }),
-    ]);
+    mockRepository.findAll.mockResolvedValue([customerAggregate]);
     const input = {
-      firstName: 'Jane',
-      lastName: 'Smith',
-      dateOfBirth: new Date('1995-05-05'),
+      firstName: faker.person.firstName(),
+      lastName: faker.person.lastName(),
+      dateOfBirth: faker.date.birthdate(),
     };
 
     const result = await checker.isUnique(input);
@@ -49,22 +47,12 @@ describe('CustomerUniqueChecker', () => {
   });
 
   it('should return false if customer is a duplicate', async () => {
-    // Mock data: No existing customer matches the input
-    mockRepository.findAll.mockResolvedValue([
-      Customer.create('some-id', {
-        firstName: 'jane',
-        lastName: 'smith',
-        dateOfBirth: new Date('1995-05-05'),
-        email: 'jd@example.com',
-        phone: '+14155552671',
-        bankAccount: 'DE44500105175407324931',
-      }),
-    ]);
+    mockRepository.findAll.mockResolvedValue([customerAggregate]);
 
     const input = {
-      firstName: 'Jane',
-      lastName: 'Smith',
-      dateOfBirth: new Date('1995-05-05'),
+      firstName: customerData.firstName,
+      lastName: customerData.lastName,
+      dateOfBirth: customerData.dateOfBirth,
     };
 
     const result = await checker.isUnique(input);
