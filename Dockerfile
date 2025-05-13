@@ -7,17 +7,22 @@ WORKDIR /app
 # Enable pnpm
 RUN corepack enable && corepack prepare pnpm@10.10.0 --activate
 
-# Copy package files
-COPY package.json pnpm-lock.yaml ./
+# Copy only necessary files for dependency installation
+COPY package.json pnpm-lock.yaml nest-cli.json tsconfig*.json ./
+COPY prisma/schema.prisma ./prisma/schema.prisma
 
 # Install dependencies
 RUN pnpm install --frozen-lockfile
 
 # Copy source files
-COPY . .
+COPY src ./src
+COPY test ./test
 
 # Build the application
 RUN pnpm build
+
+# Generate Prisma client (migrations will run on app startup)
+RUN pnpm prisma generate
 
 # Stage 2: Run the application
 FROM node:18-alpine
@@ -33,6 +38,7 @@ COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/package.json ./
 COPY --from=builder /app/pnpm-lock.yaml ./
+COPY --from=builder /app/prisma ./prisma
 
 # Create non-root user
 RUN addgroup -S appgroup && \
@@ -49,5 +55,5 @@ HEALTHCHECK --interval=30s --timeout=3s \
 # Expose port
 EXPOSE 3000
 
-# Start the application
-CMD ["pnpm", "start:prod"]
+# Start the application (will run migrations on startup)
+CMD ["sh", "-c", "pnpm prisma migrate deploy && pnpm start:prod"]
