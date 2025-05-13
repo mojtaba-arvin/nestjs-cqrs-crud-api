@@ -1,5 +1,4 @@
 import { IEvent } from '@nestjs/cqrs';
-import { Customer } from '../customer.entity';
 
 export class CustomerUpdatedEvent implements IEvent {
   public readonly updatedFields: Partial<{
@@ -13,7 +12,14 @@ export class CustomerUpdatedEvent implements IEvent {
 
   constructor(
     public readonly customerId: string,
-    changes: Partial<Customer>,
+    changes: Partial<{
+      firstName: string;
+      lastName: string;
+      dateOfBirth: Date;
+      email: string;
+      phone: string;
+      bankAccount: string;
+    }>,
   ) {
     this.updatedFields = { ...changes };
   }
