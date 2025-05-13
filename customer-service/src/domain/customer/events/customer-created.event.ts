@@ -1,5 +1,4 @@
-import { IEvent } from '@nestjs/cqrs'; // IEvent interface from @nestjs/cqrs package
-import { Customer } from '../customer.entity';
+import { IEvent } from '@nestjs/cqrs';
 
 export class CustomerCreatedEvent implements IEvent {
   public readonly payload: {
@@ -12,7 +11,15 @@ export class CustomerCreatedEvent implements IEvent {
     bankAccount: string;
   };
 
-  constructor(customer: Customer) {
+  constructor(customer: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    dateOfBirth: Date;
+    email: string;
+    phone: string;
+    bankAccount: string;
+  }) {
     this.payload = {
       id: customer.id,
       firstName: customer.firstName,
