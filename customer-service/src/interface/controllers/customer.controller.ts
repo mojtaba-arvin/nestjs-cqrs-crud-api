@@ -10,6 +10,10 @@ import {
   HttpCode,
   HttpStatus,
   ParseUUIDPipe,
+  DefaultValuePipe,
+  ParseIntPipe,
+  UsePipes,
+  ValidationPipe,
 } from '@nestjs/common';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { ApiTags } from '@nestjs/swagger';
@@ -27,6 +31,11 @@ import {
   GetCustomerDocs,
   GetAllCustomersDocs,
 } from '../docs/customer.docs';
+import { CustomerResponseDto } from '../dtos/customer-response.dto';
+import { PaginatedResponseDto } from '../dtos/pagination-response.dto';
+import { UpdateCustomerValidationPipe } from '../pipes/update-customer-validation.pipe';
+import { CreateCustomerValidationPipe } from '../pipes/create-customer-validation.pipe';
+import { PaginationParamsDto } from '../dtos/pagination-params.dto';
 
 @ApiTags('Customers')
 @Controller('customers')
@@ -39,7 +48,10 @@ export class CustomerController {
   @Post()
   @HttpCode(HttpStatus.CREATED)
   @CreateCustomerDocs()
-  async create(@Body() createCustomerDto: CreateCustomerDto) {
+  async create(
+    @Body(new CreateCustomerValidationPipe())
+    createCustomerDto: CreateCustomerDto,
+  ): Promise<CustomerResponseDto> {
     const command = new CreateCustomerCommand(
       createCustomerDto.firstName,
       createCustomerDto.lastName,
@@ -57,8 +69,9 @@ export class CustomerController {
   @UpdateCustomerDocs()
   async update(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() updateCustomerDto: UpdateCustomerDto,
-  ) {
+    @Body(new UpdateCustomerValidationPipe())
+    updateCustomerDto: UpdateCustomerDto,
+  ): Promise<CustomerResponseDto> {
     const command = new UpdateCustomerCommand(id, {
       firstName: updateCustomerDto.firstName,
       lastName: updateCustomerDto.lastName,
@@ -83,16 +96,23 @@ export class CustomerController {
   @Get()
   @HttpCode(HttpStatus.OK)
   @GetAllCustomersDocs()
+  @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
   async getAll(
-    @Query('limit') limit?: number,
-    @Query('offset') offset?: number,
-  ) {
-    return this.queryBus.execute(new GetAllCustomersQuery({ limit, offset }));
+    @Query() pagination: PaginationParamsDto,
+  ): Promise<PaginatedResponseDto<CustomerResponseDto>> {
+    return this.queryBus.execute(
+      new GetAllCustomersQuery({
+        page: pagination.page,
+        limit: pagination.limit,
+      }),
+    );
   }
 
   @Get(':id')
   @GetCustomerDocs()
-  async getById(@Param('id', ParseUUIDPipe) id: string) {
-    return this.queryBus.execute(new GetCustomerQuery(id));
+  async getById(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<CustomerResponseDto> {
+    return await this.queryBus.execute(new GetCustomerQuery(id));
   }
 }

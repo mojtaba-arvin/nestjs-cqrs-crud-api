@@ -1,32 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import {
-  IsString,
-  IsDateString,
-  IsEmail,
-  IsOptional,
-  Validate,
-  ValidationArguments,
-  ValidatorConstraint,
-  ValidatorConstraintInterface,
-} from 'class-validator';
-
-@ValidatorConstraint({ name: 'atLeastOneField', async: false })
-class AtLeastOneFieldConstraint implements ValidatorConstraintInterface {
-  validate(value: any, validationArguments?: ValidationArguments): boolean {
-    const object = validationArguments?.object as Record<string, any>;
-    return Object.keys(object).some(
-      (key) =>
-        key !== 'atLeastOneField' &&
-        object[key] !== undefined &&
-        object[key] !== null &&
-        object[key] !== '',
-    );
-  }
-
-  defaultMessage(args: ValidationArguments): string {
-    return 'At least one field must be filled.';
-  }
-}
+import { IsString, IsDateString, IsEmail, IsOptional } from 'class-validator';
 
 export class UpdateCustomerDto {
   @ApiProperty({ required: false })
@@ -58,7 +31,4 @@ export class UpdateCustomerDto {
   @IsString()
   @IsOptional()
   bankAccount?: string;
-
-  @Validate(AtLeastOneFieldConstraint)
-  atLeastOneField?: boolean;
 }
