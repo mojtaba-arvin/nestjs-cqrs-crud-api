@@ -9,6 +9,7 @@ import {
 import { CreateCustomerDto } from '../dtos/create-customer.dto';
 import { UpdateCustomerDto } from '../dtos/update-customer.dto';
 import { CustomerResponseDto } from '../dtos/customer-response.dto';
+import { PaginatedResponseDto } from '../dtos/pagination-response.dto';
 
 export function CreateCustomerDocs() {
   return applyDecorators(
@@ -92,12 +93,13 @@ export function GetCustomerDocs() {
 
 export function GetAllCustomersDocs() {
   return applyDecorators(
-    ApiOperation({ summary: 'Get all customers' }),
-    ApiQuery({ name: 'limit', required: false, type: Number }),
-    ApiQuery({ name: 'offset', required: false, type: Number }),
+    ApiOperation({ summary: 'Get all customers with pagination' }),
+    ApiQuery({ name: 'page', required: false, type: Number, example: 1 }),
+    ApiQuery({ name: 'limit', required: false, type: Number, example: 10 }),
     ApiResponse({
       status: HttpStatus.OK,
-      description: 'List of customers retrieved successfully',
+      description: 'Paginated list of customers',
+      type: PaginatedResponseDto<CustomerResponseDto>,
     }),
   );
 }
