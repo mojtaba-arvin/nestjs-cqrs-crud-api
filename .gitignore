@@ -16,6 +16,8 @@ prisma/dev.db
 # Environmental variables
 .env
 .env.*.local
+.env.test
+!.env.example
 
 # Logs
 *.log
