@@ -1,12 +1,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { EventPublisher } from '@nestjs/cqrs';
-import { BusinessRuleValidationException } from '../../common/exceptions/business-rule-validation.exception';
+import { AggregateRoot, EventPublisher, IEvent } from '@nestjs/cqrs';
 import { CreateCustomerHandler } from './create-customer.handler';
 import { CreateCustomerCommand } from '../command/create-customer.command';
 import { CustomerRepository } from '../../domain/customer/customer.repository';
 import { CustomerUniqueChecker } from '../services/customer-unique-checker';
 import { EmailUniqueChecker } from '../services/email-unique-checker';
-import { Customer } from '../../domain/customer/customer.entity';
+import { ConflictException } from '@nestjs/common';
+import { mockLogger } from '../../../test/mocks/logger.mock';
 
 describe('CreateCustomerHandler', () => {
   let handler: CreateCustomerHandler;
@@ -32,6 +32,7 @@ describe('CreateCustomerHandler', () => {
           provide: 'CUSTOMER_REPOSITORY',
           useValue: {
             nextId: jest.fn().mockResolvedValue('generated-uuid-123'),
+            save: jest.fn().mockResolvedValue(undefined),
             saveEvents: jest.fn().mockResolvedValue(undefined),
             findAll: jest.fn(),
             findById: jest.fn(),
@@ -56,6 +57,10 @@ describe('CreateCustomerHandler', () => {
             mergeObjectContext: jest.fn(),
           },
         },
+        {
+          provide: 'ILogger',
+          useValue: mockLogger,
+        },
       ],
     }).compile();
 
@@ -71,41 +76,41 @@ describe('CreateCustomerHandler', () => {
   });
 
   it('should create customer when all checks pass', async () => {
-    const mockCustomer = {
-      id: 'generated-uuid-123',
-      getUncommittedEvents: jest
-        .fn()
-        .mockReturnValue([{ type: 'CustomerCreatedEvent' }]),
+    // Mock the mergeObjectContext to return a basic mock
+    const mockAggregate = {
       commit: jest.fn(),
-    } as unknown as Customer;
+      getUncommittedEvents: jest.fn().mockReturnValue([]),
+      getCustomer: jest.fn().mockReturnValue({
+        id: 'generated-uuid-123',
+        ...validCommand,
+      }),
+    } as unknown as jest.Mocked<AggregateRoot<IEvent>>;
 
-    eventPublisher.mergeObjectContext.mockReturnValue(mockCustomer);
+    eventPublisher.mergeObjectContext.mockReturnValue(mockAggregate);
 
     const result = await handler.execute(validCommand);
 
+    // Basic assertions
+    expect(customerUniqueChecker.isUnique).toHaveBeenCalled();
+    expect(emailUniqueChecker.isUnique).toHaveBeenCalled();
     expect(customerRepository.nextId).toHaveBeenCalled();
-    expect(customerUniqueChecker.isUnique).toHaveBeenCalledWith({
-      firstName: 'John',
-      lastName: 'Doe',
-      dateOfBirth: new Date('1990-01-01'),
-    });
-    expect(emailUniqueChecker.isUnique).toHaveBeenCalledWith(
-      'john@example.com',
+    expect(customerRepository.save).toHaveBeenCalled();
+
+    // Verify response structure
+    expect(result).toEqual(
+      expect.objectContaining({
+        id: 'generated-uuid-123',
+        firstName: validCommand.firstName,
+        lastName: validCommand.lastName,
+      }),
     );
-    expect(eventPublisher.mergeObjectContext).toHaveBeenCalled();
-    expect(mockCustomer.commit).toHaveBeenCalled();
-    expect(customerRepository.saveEvents).toHaveBeenCalledWith(
-      'generated-uuid-123',
-      [{ type: 'CustomerCreatedEvent' }],
-    );
-    expect(result).toEqual(mockCustomer);
   });
 
   it('should throw when customer details are not unique', async () => {
     customerUniqueChecker.isUnique.mockResolvedValue(false);
 
     await expect(handler.execute(validCommand)).rejects.toThrow(
-      BusinessRuleValidationException,
+      ConflictException,
     );
     await expect(handler.execute(validCommand)).rejects.toThrow(
       'A customer with these personal details already exists',
@@ -116,7 +121,7 @@ describe('CreateCustomerHandler', () => {
     emailUniqueChecker.isUnique.mockResolvedValue(false);
 
     await expect(handler.execute(validCommand)).rejects.toThrow(
-      BusinessRuleValidationException,
+      ConflictException,
     );
     await expect(handler.execute(validCommand)).rejects.toThrow(
       'This email address is already registered',

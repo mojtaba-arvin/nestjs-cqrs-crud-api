@@ -1,50 +1,39 @@
-import { Test, TestingModule } from '@nestjs/testing';
+import { Test } from '@nestjs/testing';
+import { EventPublisher } from '@nestjs/cqrs';
 import { DeleteCustomerHandler } from './delete-customer.handler';
 import { DeleteCustomerCommand } from '../command/delete-customer.command';
 import { CustomerRepository } from '../../domain/customer/customer.repository';
-import { EventPublisher } from '@nestjs/cqrs';
-import { Customer } from '../../domain/customer/customer.entity';
+import { CustomerAggregate } from '../../domain/customer/customer.aggregate';
+import { NotFoundException } from '@nestjs/common';
+import { mockLogger } from '../../../test/mocks/logger.mock';
 
 describe('DeleteCustomerHandler', () => {
   let handler: DeleteCustomerHandler;
   let repository: jest.Mocked<CustomerRepository>;
   let publisher: jest.Mocked<EventPublisher>;
 
-  const customerId = '123e4567-e89b-12d3-a456-426614174000';
-  const existingCustomer = Customer.create(customerId, {
-    firstName: 'John',
-    lastName: 'Doe',
-    dateOfBirth: new Date('1990-01-01'),
-    email: 'john@example.com',
-    phone: '+14155552671',
-    bankAccount: 'DE44500105175407324931',
-  });
+  const mockCustomerId = '123e4567-e89b-12d3-a456-426614174000';
 
   beforeEach(async () => {
-    const mockDeletedCustomer = {
-      ...existingCustomer,
-      delete: jest.fn(),
-      getUncommittedEvents: jest
-        .fn()
-        .mockReturnValue([{ type: 'CustomerDeletedEvent' }]),
-      commit: jest.fn(),
-    } as unknown as Customer;
-
-    const module: TestingModule = await Test.createTestingModule({
+    const module = await Test.createTestingModule({
       providers: [
         DeleteCustomerHandler,
         {
           provide: 'CUSTOMER_REPOSITORY',
           useValue: {
-            findById: jest.fn().mockResolvedValue(existingCustomer),
-            saveEvents: jest.fn().mockResolvedValue(undefined),
+            findById: jest.fn(),
+            saveEvents: jest.fn(),
           },
         },
         {
           provide: EventPublisher,
           useValue: {
-            mergeObjectContext: jest.fn().mockReturnValue(mockDeletedCustomer),
+            mergeObjectContext: jest.fn(),
           },
+        },
+        {
+          provide: 'ILogger',
+          useValue: mockLogger,
         },
       ],
     }).compile();
@@ -54,27 +43,47 @@ describe('DeleteCustomerHandler', () => {
     publisher = module.get(EventPublisher);
   });
 
-  it('should delete customer successfully', async () => {
-    const command = new DeleteCustomerCommand(customerId);
+  it('should successfully delete customer', async () => {
+    // Arrange
+    const mockAggregate = {
+      delete: jest.fn(),
+      getUncommittedEvents: jest.fn().mockReturnValue([]),
+      commit: jest.fn(),
+    } as unknown as CustomerAggregate;
 
+    repository.findById.mockResolvedValue(mockAggregate);
+    publisher.mergeObjectContext.mockReturnValue(mockAggregate);
+
+    const command = new DeleteCustomerCommand(mockCustomerId);
+
+    // Act
     await handler.execute(command);
 
-    expect(repository.findById).toHaveBeenCalledWith(customerId);
-    expect(publisher.mergeObjectContext).toHaveBeenCalled();
-
-    const customerAggregate =
-      publisher.mergeObjectContext.mock.results[0].value;
-    expect(customerAggregate.commit).toHaveBeenCalled();
-
-    expect(repository.saveEvents).toHaveBeenCalledWith(customerId, [
-      { type: 'CustomerDeletedEvent' },
-    ]);
+    // Assert
+    expect(repository.findById).toHaveBeenCalledWith(mockCustomerId);
+    expect(mockAggregate.delete).toHaveBeenCalled();
+    expect(publisher.mergeObjectContext).toHaveBeenCalledWith(mockAggregate);
+    expect(mockAggregate.commit).toHaveBeenCalled();
+    expect(repository.saveEvents).toHaveBeenCalledWith(mockCustomerId, []);
   });
 
-  it('should propagate repository errors', async () => {
-    repository.saveEvents.mockRejectedValue(new Error('Database error'));
-    const command = new DeleteCustomerCommand(customerId);
+  it('should throw NotFoundException when customer not found', async () => {
+    // Arrange
+    repository.findById.mockResolvedValue(null);
+    const command = new DeleteCustomerCommand(mockCustomerId);
 
-    await expect(handler.execute(command)).rejects.toThrow('Database error');
+    // Act & Assert
+    await expect(handler.execute(command)).rejects.toThrow(NotFoundException);
+    expect(repository.findById).toHaveBeenCalledWith(mockCustomerId);
+  });
+
+  it('should rethrow errors from repository', async () => {
+    // Arrange
+    const testError = new Error('Test error');
+    repository.findById.mockRejectedValue(testError);
+    const command = new DeleteCustomerCommand(mockCustomerId);
+
+    // Act & Assert
+    await expect(handler.execute(command)).rejects.toThrow(testError);
   });
 });

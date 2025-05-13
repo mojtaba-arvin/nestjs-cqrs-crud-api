@@ -1,53 +1,39 @@
+import { Test } from '@nestjs/testing';
 import { EventPublisher } from '@nestjs/cqrs';
-import { Test, TestingModule } from '@nestjs/testing';
 import { UpdateCustomerHandler } from './update-customer.handler';
 import { UpdateCustomerCommand } from '../command/update-customer.command';
 import { CustomerRepository } from '../../domain/customer/customer.repository';
-import { Customer } from '../../domain/customer/customer.entity';
 import { EmailUniqueChecker } from '../services/email-unique-checker';
-import { BusinessRuleValidationException } from '../../common/exceptions/business-rule-validation.exception';
+import { CustomerAggregate } from '../../domain/customer/customer.aggregate';
+import { ConflictException, NotFoundException } from '@nestjs/common';
+import { mockLogger } from '../../../test/mocks/logger.mock';
+import { CustomerResponseDto } from '../../interface/dtos/customer-response.dto';
 
 describe('UpdateCustomerHandler', () => {
   let handler: UpdateCustomerHandler;
   let repository: jest.Mocked<CustomerRepository>;
   let publisher: jest.Mocked<EventPublisher>;
-  let emailUniqueChecker: jest.Mocked<EmailUniqueChecker>;
+  let emailChecker: jest.Mocked<EmailUniqueChecker>;
 
-  const customerId = '123e4567-e89b-12d3-a456-426614174000';
-  const existingCustomer = Customer.create(customerId, {
-    firstName: 'John',
-    lastName: 'Doe',
-    dateOfBirth: new Date('1990-01-01'),
-    email: 'old@example.com',
-    phone: '+14155552671',
-    bankAccount: 'DE44500105175407324931',
-  });
+  const mockCustomerId = '123e4567-e89b-12d3-a456-426614174000';
+  const existingEmail = 'existing@example.com';
+  const newEmail = 'new@example.com';
 
   beforeEach(async () => {
-    const mockUpdatedCustomer = {
-      ...existingCustomer,
-      firstName: 'Updated',
-      email: 'new@example.com',
-      getUncommittedEvents: jest
-        .fn()
-        .mockReturnValue([{ type: 'CustomerUpdatedEvent' }]),
-      commit: jest.fn(),
-    } as unknown as Customer;
-
-    const module: TestingModule = await Test.createTestingModule({
+    const module = await Test.createTestingModule({
       providers: [
         UpdateCustomerHandler,
         {
           provide: 'CUSTOMER_REPOSITORY',
           useValue: {
-            findById: jest.fn().mockResolvedValue(existingCustomer),
-            saveEvents: jest.fn().mockResolvedValue(undefined),
+            findById: jest.fn(),
+            saveEvents: jest.fn(),
           },
         },
         {
           provide: EventPublisher,
           useValue: {
-            mergeObjectContext: jest.fn().mockReturnValue(mockUpdatedCustomer),
+            mergeObjectContext: jest.fn(),
           },
         },
         {
@@ -56,66 +42,131 @@ describe('UpdateCustomerHandler', () => {
             isUnique: jest.fn().mockResolvedValue(true),
           },
         },
+        {
+          provide: 'ILogger',
+          useValue: mockLogger,
+        },
       ],
     }).compile();
 
     handler = module.get<UpdateCustomerHandler>(UpdateCustomerHandler);
     repository = module.get('CUSTOMER_REPOSITORY');
     publisher = module.get(EventPublisher);
-    emailUniqueChecker = module.get(EmailUniqueChecker);
+    emailChecker = module.get(EmailUniqueChecker);
   });
 
   it('should update customer successfully', async () => {
-    const command = new UpdateCustomerCommand(customerId, {
-      firstName: 'Updated',
-      email: 'new@example.com',
-    });
+    // Arrange
+    const existingCustomer = { email: existingEmail, firstName: 'John' };
+    const updatedFields = { email: newEmail, firstName: 'UpdatedName' };
 
-    const mockUpdatedCustomer = {
-      ...existingCustomer,
-      firstName: 'Updated',
-      email: 'new@example.com',
-      getUncommittedEvents: jest
-        .fn()
-        .mockReturnValue([{ type: 'CustomerUpdatedEvent' }]),
+    const mockAggregate = {
+      getCustomer: jest.fn().mockReturnValue(existingCustomer),
+      update: jest.fn(),
+      getUncommittedEvents: jest.fn().mockReturnValue(['event1']),
       commit: jest.fn(),
-    } as unknown as Customer;
+    } as unknown as CustomerAggregate;
 
-    publisher.mergeObjectContext.mockReturnValue(mockUpdatedCustomer);
+    repository.findById.mockResolvedValue(mockAggregate);
+    publisher.mergeObjectContext.mockReturnValue(mockAggregate);
+    emailChecker.isUnique.mockResolvedValue(true);
 
+    const command = new UpdateCustomerCommand(mockCustomerId, updatedFields);
+
+    // Act
     const result = await handler.execute(command);
 
-    expect(repository.findById).toHaveBeenCalledWith(customerId);
-    expect(emailUniqueChecker.isUnique).toHaveBeenCalledWith('new@example.com');
-    expect(publisher.mergeObjectContext).toHaveBeenCalled();
-    expect(mockUpdatedCustomer.commit).toHaveBeenCalled();
-    expect(repository.saveEvents).toHaveBeenCalledWith(customerId, [
-      { type: 'CustomerUpdatedEvent' },
+    // Assert
+    expect(repository.findById).toHaveBeenCalledWith(mockCustomerId);
+    expect(emailChecker.isUnique).toHaveBeenCalledWith(newEmail);
+    expect(mockAggregate.update).toHaveBeenCalledWith(updatedFields);
+    expect(mockAggregate.commit).toHaveBeenCalled();
+    expect(repository.saveEvents).toHaveBeenCalledWith(mockCustomerId, [
+      'event1',
     ]);
-    expect(result).toEqual(mockUpdatedCustomer);
-  });
-
-  it('should throw when email is not unique', async () => {
-    emailUniqueChecker.isUnique.mockResolvedValue(false);
-    const command = new UpdateCustomerCommand(customerId, {
-      email: 'duplicate@example.com',
-    });
-
-    await expect(handler.execute(command)).rejects.toThrow(
-      BusinessRuleValidationException,
-    );
-    await expect(handler.execute(command)).rejects.toThrow(
-      'Email already in use',
+    expect(result).toEqual(
+      new CustomerResponseDto(mockAggregate.getCustomer()),
     );
   });
 
-  it('should not check email uniqueness when email not changed', async () => {
-    const command = new UpdateCustomerCommand(customerId, {
-      firstName: 'Updated',
-      email: 'old@example.com', // Same as existing
+  describe('should throw when email is not unique', () => {
+    it('for duplicate email', async () => {
+      // Arrange
+      const mockAggregate = {
+        getCustomer: jest.fn().mockReturnValue({ email: existingEmail }),
+      } as unknown as CustomerAggregate;
+
+      repository.findById.mockResolvedValue(mockAggregate);
+      emailChecker.isUnique.mockResolvedValue(false);
+
+      const command = new UpdateCustomerCommand(mockCustomerId, {
+        email: 'duplicate@example.com',
+      });
+
+      // Act & Assert
+      await expect(handler.execute(command)).rejects.toThrow(ConflictException);
+      expect(emailChecker.isUnique).toHaveBeenCalledWith(
+        'duplicate@example.com',
+      );
+    });
+  });
+
+  it('should throw NotFoundException when customer not found', async () => {
+    repository.findById.mockResolvedValue(null);
+    const command = new UpdateCustomerCommand(mockCustomerId, {
+      firstName: 'nobody',
+    });
+    await expect(handler.execute(command)).rejects.toThrow(NotFoundException);
+  });
+
+  describe('should not check email uniqueness', () => {
+    it('when email is not changed', async () => {
+      // Arrange
+      const mockAggregate = {
+        getCustomer: jest.fn().mockReturnValue({ email: existingEmail }),
+        update: jest.fn(),
+        getUncommittedEvents: jest.fn().mockReturnValue([]),
+        commit: jest.fn(),
+      } as unknown as CustomerAggregate;
+
+      repository.findById.mockResolvedValue(mockAggregate);
+      publisher.mergeObjectContext.mockReturnValue(mockAggregate);
+
+      const command = new UpdateCustomerCommand(mockCustomerId, {
+        email: existingEmail, // Same as current email
+      });
+
+      // Act
+      await handler.execute(command);
+
+      // Assert
+      expect(emailChecker.isUnique).not.toHaveBeenCalled();
+      expect(mockAggregate.update).toHaveBeenCalledWith({
+        email: existingEmail,
+      });
     });
 
-    await handler.execute(command);
-    expect(emailUniqueChecker.isUnique).not.toHaveBeenCalled();
+    it('when updating non-email fields', async () => {
+      // Arrange
+      const mockAggregate = {
+        getCustomer: jest.fn().mockReturnValue({ email: existingEmail }),
+        update: jest.fn(),
+        getUncommittedEvents: jest.fn().mockReturnValue([]),
+        commit: jest.fn(),
+      } as unknown as CustomerAggregate;
+
+      repository.findById.mockResolvedValue(mockAggregate);
+      publisher.mergeObjectContext.mockReturnValue(mockAggregate);
+
+      const command = new UpdateCustomerCommand(mockCustomerId, {
+        firstName: 'NewName', // No email change
+      });
+
+      // Act
+      await handler.execute(command);
+
+      // Assert
+      expect(emailChecker.isUnique).not.toHaveBeenCalled();
+    });
   });
 });
