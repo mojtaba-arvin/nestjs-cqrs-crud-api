@@ -1,0 +1,39 @@
+version: "3.8"
+
+services:
+  customer-api:
+    build:
+      context: .
+    image: customer-api:prod
+    container_name: customer-api
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+    depends_on:
+      - customer-db
+    env_file:
+      - .env
+    restart: unless-stopped
+
+  customer-db:
+    image: postgres:15
+    container_name: customer-db
+    restart: always
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - customer-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  customer-db-data:
