@@ -6,4 +6,18 @@ import { PrismaService } from './prisma.service';
   providers: [PrismaService],
   exports: [PrismaService],
 })
-export class PrismaModule {}
+export class PrismaModule {
+  static forRoot(datasources?: { db: { url: string } }) {
+    return {
+      module: PrismaModule,
+      providers: [
+        {
+          provide: 'DATABASE_URL',
+          useValue: datasources?.db.url || process.env.DATABASE_URL,
+        },
+        PrismaService,
+      ],
+      exports: [PrismaService],
+    };
+  }
+}
