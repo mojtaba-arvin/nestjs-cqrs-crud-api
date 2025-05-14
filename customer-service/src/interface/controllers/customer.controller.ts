@@ -10,8 +10,6 @@ import {
   HttpCode,
   HttpStatus,
   ParseUUIDPipe,
-  DefaultValuePipe,
-  ParseIntPipe,
   UsePipes,
   ValidationPipe,
 } from '@nestjs/common';
@@ -33,6 +31,7 @@ import {
 } from '../docs/customer.docs';
 import { CustomerResponseDto } from '../dtos/customer-response.dto';
 import { PaginatedResponseDto } from '../dtos/pagination-response.dto';
+import { PaginationMeta } from '../dtos/pagination-meta.dto';
 import { UpdateCustomerValidationPipe } from '../pipes/update-customer-validation.pipe';
 import { CreateCustomerValidationPipe } from '../pipes/create-customer-validation.pipe';
 import { PaginationParamsDto } from '../dtos/pagination-params.dto';
@@ -99,7 +98,7 @@ export class CustomerController {
   @UsePipes(new ValidationPipe({ transform: true, whitelist: true }))
   async getAll(
     @Query() pagination: PaginationParamsDto,
-  ): Promise<PaginatedResponseDto<CustomerResponseDto>> {
+  ): Promise<PaginatedResponseDto> {
     return this.queryBus.execute(
       new GetAllCustomersQuery({
         page: pagination.page,
@@ -109,6 +108,7 @@ export class CustomerController {
   }
 
   @Get(':id')
+  @HttpCode(HttpStatus.OK)
   @GetCustomerDocs()
   async getById(
     @Param('id', ParseUUIDPipe) id: string,

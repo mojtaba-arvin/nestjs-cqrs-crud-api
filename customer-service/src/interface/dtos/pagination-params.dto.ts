@@ -13,7 +13,7 @@ export class PaginationParamsDto {
   @ApiProperty({ default: 10, minimum: 1, maximum: 30 })
   @IsInt()
   @Min(1)
-  @Max(5)
+  @Max(30)
   @Type(() => Number)
   limit: number = 10;
 }

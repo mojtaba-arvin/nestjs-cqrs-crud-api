@@ -5,11 +5,15 @@ import {
   ApiBody,
   ApiParam,
   ApiQuery,
+  ApiExtraModels,
+  ApiOkResponse,
+  getSchemaPath,
 } from '@nestjs/swagger';
 import { CreateCustomerDto } from '../dtos/create-customer.dto';
 import { UpdateCustomerDto } from '../dtos/update-customer.dto';
 import { CustomerResponseDto } from '../dtos/customer-response.dto';
 import { PaginatedResponseDto } from '../dtos/pagination-response.dto';
+import { PaginationMeta } from '../dtos/pagination-meta.dto';
 
 export function CreateCustomerDocs() {
   return applyDecorators(
@@ -36,8 +40,7 @@ export function UpdateCustomerDocs() {
     ApiOperation({ summary: 'Update a customer' }),
     ApiParam({ name: 'id', type: String, description: 'Customer ID' }),
     ApiBody({ type: UpdateCustomerDto }),
-    ApiResponse({
-      status: HttpStatus.OK,
+    ApiOkResponse({
       description: 'Customer successfully updated',
       type: CustomerResponseDto,
     }),
@@ -75,8 +78,7 @@ export function GetCustomerDocs() {
   return applyDecorators(
     ApiOperation({ summary: 'Get customer by ID' }),
     ApiParam({ name: 'id', type: String, description: 'Customer ID' }),
-    ApiResponse({
-      status: HttpStatus.OK,
+    ApiOkResponse({
       description: 'Customer retrieved successfully',
       type: CustomerResponseDto,
     }),
@@ -96,10 +98,22 @@ export function GetAllCustomersDocs() {
     ApiOperation({ summary: 'Get all customers with pagination' }),
     ApiQuery({ name: 'page', required: false, type: Number, example: 1 }),
     ApiQuery({ name: 'limit', required: false, type: Number, example: 10 }),
-    ApiResponse({
-      status: HttpStatus.OK,
+    ApiExtraModels(PaginationMeta, PaginatedResponseDto, CustomerResponseDto),
+    ApiOkResponse({
       description: 'Paginated list of customers',
-      type: PaginatedResponseDto<CustomerResponseDto>,
+      schema: {
+        allOf: [
+          { $ref: getSchemaPath(PaginatedResponseDto) },
+          {
+            properties: {
+              data: {
+                type: 'array',
+                items: { $ref: getSchemaPath(CustomerResponseDto) },
+              },
+            },
+          },
+        ],
+      },
     }),
   );
 }
