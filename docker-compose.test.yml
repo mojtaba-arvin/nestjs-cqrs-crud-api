@@ -1,28 +1,28 @@
 version: "3.8"
 
 services:
-  test-runner:
+  customer-api-test:
     build:
       context: .
       dockerfile: Dockerfile.test
     image: customer-api-test:latest
-    container_name: customer-api-test-runner
+    container_name: customer-api-test
     working_dir: /app/customer-service
     depends_on:
-      test-db:
+      customer-test-db:
         condition: service_healthy
     environment:
-      - NODE_ENV=test
-      - DATABASE_URL=${TEST_DATABASE_URL}
-    volumes:
-      - .:/app
-    command: ["pnpm", "test"]
+      NODE_ENV: test
+      DATABASE_URL: ${TEST_DATABASE_URL}
     env_file:
       - .env.test
+    command: pnpm test
+    tty: true
+    stdin_open: true
 
-  test-db:
+  customer-test-db:
     image: postgres:15
-    container_name: customer-api-test-db
+    container_name: customer-test-db
     environment:
       POSTGRES_DB: ${TEST_POSTGRES_DB}
       POSTGRES_USER: ${TEST_POSTGRES_USER}

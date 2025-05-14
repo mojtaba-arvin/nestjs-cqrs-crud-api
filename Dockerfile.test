@@ -1,9 +1,48 @@
-FROM node:18-alpine
+# ---- Base stage ----
+FROM node:18-alpine as base
 
-WORKDIR /app
-COPY package.json pnpm-lock.yaml ./
-RUN corepack enable && pnpm install
+# Set working directory
+WORKDIR /app/customer-service
 
-COPY . .
+# Disable interactive prompts and enable Corepack
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
+    COREPACK_ENABLE_STRICT=0
+RUN corepack enable \
+ && corepack prepare pnpm@10.10.0 --activate
 
-CMD ["pnpm", "test:docker"]
+# ---- Builder stage ----
+FROM base AS builder
+WORKDIR /app/customer-service
+
+# Copy manifests and generate dependencies
+COPY customer-service/package.json customer-service/pnpm-lock.yaml /app/customer-service/
+COPY customer-service/nest-cli.json customer-service/tsconfig*.json /app/customer-service/
+COPY customer-service/prisma/schema.prisma /app/customer-service/prisma/
+
+# Install deps & generate client
+RUN pnpm install --frozen-lockfile \
+  && pnpm prisma generate
+
+# Copy source, build
+COPY customer-service/src /app/customer-service/src/
+COPY customer-service/test /app/customer-service/test/
+RUN pnpm build
+
+# ---- Test runner stage ----
+FROM base AS tester
+WORKDIR /app/customer-service
+
+# Copy built artifacts and dependencies
+COPY --from=builder /app/customer-service/node_modules /app/customer-service/node_modules/
+COPY --from=builder /app/customer-service/dist /app/customer-service/dist/
+COPY --from=builder /app/customer-service/package.json /app/customer-service/
+COPY --from=builder /app/customer-service/pnpm-lock.yaml /app/customer-service/
+COPY --from=builder /app/customer-service/prisma /app/customer-service/prisma/
+# Test setup and mocks files
+COPY --from=builder /app/customer-service/test /app/customer-service/test/
+# Copy source files. Tests are placed next to their related files inside src/
+COPY --from=builder /app/customer-service/src /app/customer-service/src/
+COPY --from=builder /app/customer-service/tsconfig.json /app/customer-service/
+
+# Default command to run tests
+CMD ["pnpm", "test"]
