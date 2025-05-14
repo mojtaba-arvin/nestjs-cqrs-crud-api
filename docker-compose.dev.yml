@@ -1,3 +1,5 @@
+version: "3.8"
+
 services:
   customer-api:
     build:
@@ -15,12 +17,15 @@ services:
     command: sh
     depends_on:
       - customer-db
+      - customer-test-db
     environment:
       - NODE_ENV=development
       - CHOKIDAR_USEPOLLING=true
     user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     env_file:
       - .env
+    networks:
+      - customer-network
 
   customer-db:
     image: postgres:15
@@ -33,7 +38,26 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
-      - customer-db-data:/var/lib/postgresql/data
+      - customer-dev-db-data:/var/lib/postgresql/data
+    networks:
+      - customer-network
+
+  customer-test-db:
+    image: postgres:15
+    container_name: customer-test-db
+    restart: always
+    ports:
+      - "5433:5432" # Expose Test PostgreSQL on port 5433
+    environment:
+      POSTGRES_DB: ${TEST_POSTGRES_DB}
+      POSTGRES_USER: ${TEST_POSTGRES_USER}
+      POSTGRES_PASSWORD: ${TEST_POSTGRES_PASSWORD}
+    networks:
+      - customer-network
 
 volumes:
-  customer-db-data:
+  customer-dev-db-data:
+
+networks:
+  customer-network:
+    driver: bridge

@@ -1,8 +1,13 @@
+# ---- Base stage ----
 # For development environment setup (e.g., using volumes, specific dependencies)
-FROM node:18-alpine
+FROM node:18-alpine AS base
 
 # Set working directory
 WORKDIR /app
+
+# Enable Corepack
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+ENV COREPACK_ENABLE_STRICT=0
 
 # Install pnpm as root (since we need root access to install global packages)
 RUN corepack enable && corepack prepare pnpm@10.10.0 --activate
@@ -15,6 +20,9 @@ RUN corepack enable && corepack prepare pnpm@10.10.0 --activate
 # 3. Separating root/non-root operations for security
 # 4. Explicit permission setting for /app to ensure writability
 
+# ---- Development stage ----
+FROM base AS dev
+
 # Create appuser with dynamic UID/GID
 RUN addgroup -S appgroup && \
     adduser -S appuser -G appgroup
@@ -22,12 +30,13 @@ RUN addgroup -S appgroup && \
 # Set up pnpm environment
 ENV PNPM_HOME=/home/appuser/.pnpm-global
 ENV PATH=$PNPM_HOME:$PATH
-RUN mkdir -p /home/appuser/.pnpm-global && \
-    chown -R appuser:appgroup /home/appuser/.pnpm-global
+RUN mkdir -p $PNPM_HOME && \
+    chown -R appuser:appgroup $PNPM_HOME
 
 # Switch to the non-root user
 USER appuser
 
+# This stays in the image across restarts
 # Install NestJS CLI globally (after switching to non-root user)
 RUN pnpm add -g @nestjs/cli
 
