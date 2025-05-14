@@ -13,15 +13,29 @@ import { DeleteCustomerHandler } from './application/handlers/delete-customer.ha
 import { GetCustomerHandler } from './application/handlers/get-customer.handler';
 import { GetAllCustomersHandler } from './application/handlers/get-all-customers.handler';
 import { AppLogger } from './common/logger/logger.service';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { TerminusModule } from '@nestjs/terminus';
+import { HealthController } from './interface/controllers/health.controller';
+import { DatabaseHealthIndicator } from './infrastructure/health/prisma.health';
+// import { join } from 'path';
 
 @Module({
   imports: [
-    LoggerModule.forRoot(),
+    ConfigModule.forRoot({
+      isGlobal: true,
+      // envFilePath: join(__dirname, '../../../.env'),
+      cache: false,
+    }),
+    TerminusModule,
     LoggerModule.forRoot(),
     CqrsModule,
-    PrismaModule,
+    PrismaModule.forRoot({
+      db: {
+        url: new ConfigService().get<string>('DATABASE_URL') ?? '',
+      },
+    }),
   ],
-  controllers: [CustomerController],
+  controllers: [CustomerController, HealthController],
   providers: [
     {
       provide: 'CUSTOMER_REPOSITORY',
@@ -38,7 +52,8 @@ import { AppLogger } from './common/logger/logger.service';
     DeleteCustomerHandler,
     GetCustomerHandler,
     GetAllCustomersHandler,
-    AppLogger, // Make AppLogger available for injection
+    AppLogger,
+    DatabaseHealthIndicator,
   ],
 })
 export class AppModule {}
