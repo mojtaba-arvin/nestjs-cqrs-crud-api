@@ -6,7 +6,7 @@ import { CustomerRepository } from '../../domain/customer/customer.repository';
 import { EmailUniqueChecker } from '../services/email-unique-checker';
 import { CustomerAggregate } from '../../domain/customer/customer.aggregate';
 import { ConflictException, NotFoundException } from '@nestjs/common';
-import { mockLogger } from '../../../test/mocks/logger.mock';
+import { mockLogger } from '@test/mocks/logger.mock';
 import { CustomerResponseDto } from '../../interface/dtos/customer-response.dto';
 
 describe('UpdateCustomerHandler', () => {

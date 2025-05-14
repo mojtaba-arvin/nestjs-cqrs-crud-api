@@ -6,7 +6,7 @@ import { Customer } from '../../domain/customer/customer.entity';
 import { CustomerAggregate } from '../../domain/customer/customer.aggregate';
 import { validate as isUUID } from 'uuid';
 import { AppLogger } from '../../common/logger/logger.service';
-import { mockLogger } from '../../../test/mocks/logger.mock';
+import { mockLogger } from '@test/mocks/logger.mock';
 
 describe('CustomerPrismaRepository', () => {
   let repository: CustomerPrismaRepository;

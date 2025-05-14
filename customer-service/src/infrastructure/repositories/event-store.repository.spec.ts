@@ -1,7 +1,7 @@
 import { Test } from '@nestjs/testing';
 import { EventStoreRepository } from './event-store.repository';
 import { PrismaService } from '../prisma/prisma.service';
-import { mockLogger } from '../../../test/mocks/logger.mock';
+import { mockLogger } from '@test/mocks/logger.mock';
 
 describe('EventStoreRepository', () => {
   let repository: EventStoreRepository;

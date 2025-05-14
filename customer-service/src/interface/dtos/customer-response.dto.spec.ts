@@ -1,6 +1,6 @@
 import { CustomerResponseDto } from './customer-response.dto';
 import { Customer } from '../../domain/customer/customer.entity';
-import { CUSTOMER_REQUEST_BODY } from '../../../test/mocks/customer.mock';
+import { CUSTOMER_REQUEST_BODY } from '@test/mocks/customer.mock';
 
 describe('CustomerResponseDto', () => {
   let customer: Customer;
