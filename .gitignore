@@ -10,7 +10,6 @@ build/
 tmp/
 
 # Prisma specific
-prisma/migrations/
 prisma/dev.db
 
 # Environmental variables
@@ -53,9 +52,6 @@ docker-compose.override.yml
 
 # pnpm debug logs
 .pnpm-debug.log
-
-# Prisma migrations
-customer-service/prisma/migrations/
 
 # temp directory
 .temp
