@@ -3,7 +3,7 @@ import { GetCustomerHandler } from './get-customer.handler';
 import { GetCustomerQuery } from '../queries/get-customer.query';
 import { CustomerRepository } from '../../domain/customer/customer.repository';
 import { NotFoundException } from '@nestjs/common';
-import { mockLogger } from '../../../test/mocks/logger.mock';
+import { mockLogger } from '@test/mocks/logger.mock';
 
 describe('GetCustomerHandler', () => {
   let handler: GetCustomerHandler;

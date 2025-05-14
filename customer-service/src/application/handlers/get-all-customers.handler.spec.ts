@@ -2,7 +2,7 @@ import { Test } from '@nestjs/testing';
 import { GetAllCustomersHandler } from './get-all-customers.handler';
 import { GetAllCustomersQuery } from '../queries/get-all-customers.query';
 import { CustomerRepository } from '../../domain/customer/customer.repository';
-import { mockLogger } from '../../../test/mocks/logger.mock';
+import { mockLogger } from '@test/mocks/logger.mock';
 import { CustomerAggregate } from '../../domain/customer/customer.aggregate';
 import { PaginatedResponseDto } from '../../interface/dtos/pagination-response.dto';
 

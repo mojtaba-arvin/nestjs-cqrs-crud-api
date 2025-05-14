@@ -6,7 +6,7 @@ import { CustomerRepository } from '../../domain/customer/customer.repository';
 import { CustomerUniqueChecker } from '../services/customer-unique-checker';
 import { EmailUniqueChecker } from '../services/email-unique-checker';
 import { ConflictException } from '@nestjs/common';
-import { mockLogger } from '../../../test/mocks/logger.mock';
+import { mockLogger } from '@test/mocks/logger.mock';
 
 describe('CreateCustomerHandler', () => {
   let handler: CreateCustomerHandler;

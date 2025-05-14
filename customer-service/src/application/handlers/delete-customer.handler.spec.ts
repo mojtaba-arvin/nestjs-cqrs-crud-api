@@ -5,7 +5,7 @@ import { DeleteCustomerCommand } from '../command/delete-customer.command';
 import { CustomerRepository } from '../../domain/customer/customer.repository';
 import { CustomerAggregate } from '../../domain/customer/customer.aggregate';
 import { NotFoundException } from '@nestjs/common';
-import { mockLogger } from '../../../test/mocks/logger.mock';
+import { mockLogger } from '@test/mocks/logger.mock';
 
 describe('DeleteCustomerHandler', () => {
   let handler: DeleteCustomerHandler;
