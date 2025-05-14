@@ -18,9 +18,7 @@ export class GetAllCustomersHandler
     this.logger.setContext('GetAllCustomersHandler');
   }
 
-  async execute(
-    query: GetAllCustomersQuery,
-  ): Promise<PaginatedResponseDto<CustomerResponseDto>> {
+  async execute(query: GetAllCustomersQuery): Promise<PaginatedResponseDto> {
     this.logger.debug(
       'Fetching all customers with pagination',
       JSON.stringify({

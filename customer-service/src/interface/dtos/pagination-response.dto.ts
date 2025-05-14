@@ -1,29 +1,30 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiExtraModels } from '@nestjs/swagger';
 import { HttpStatus } from '@nestjs/common';
+import { PaginationMeta } from './pagination-meta.dto';
+import { CustomerResponseDto } from './customer-response.dto';
 
-export class PaginatedResponseDto<T> {
-  @ApiProperty()
+@ApiExtraModels(PaginationMeta)
+export class PaginatedResponseDto {
+  @ApiProperty({ example: true })
   success: boolean;
 
-  @ApiProperty()
+  @ApiProperty({ example: 'Data retrieved successfully' })
   message: string;
 
-  @ApiProperty()
+  @ApiProperty({ example: HttpStatus.OK })
   statusCode: number;
 
-  @ApiProperty({ isArray: true })
-  data: T[];
+  @ApiProperty({
+    type: 'array',
+    items: { type: 'object' },
+  })
+  data: CustomerResponseDto[];
 
-  @ApiProperty()
-  pagination: {
-    total: number;
-    page: number;
-    limit: number;
-    totalPages: number;
-  };
+  @ApiProperty({ type: PaginationMeta })
+  pagination: PaginationMeta;
 
   constructor(
-    data: T[],
+    data: CustomerResponseDto[],
     pagination: {
       total: number;
       page: number;
