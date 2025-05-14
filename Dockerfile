@@ -1,59 +1,50 @@
-# Stage 1: Build the application
-FROM node:18-alpine as builder
+# ---- Base stage ----
+FROM node:18-alpine as base
 
 # Set working directory
-WORKDIR /app
+WORKDIR /app/customer-service
 
-# Enable pnpm
-RUN corepack enable && corepack prepare pnpm@10.10.0 --activate
+# Disable interactive prompts and enable Corepack
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
+    COREPACK_ENABLE_STRICT=0
+RUN corepack enable \
+ && corepack prepare pnpm@10.10.0 --activate
 
-# Copy only necessary files for dependency installation
-COPY package.json pnpm-lock.yaml nest-cli.json tsconfig*.json ./
-COPY prisma/schema.prisma ./prisma/schema.prisma
+# ---- Builder stage ----
+FROM base AS builder
+WORKDIR /app/customer-service
 
-# Install dependencies
-RUN pnpm install --frozen-lockfile
+# Copy manifests and generate dependencies
+COPY customer-service/package.json customer-service/pnpm-lock.yaml /app/customer-service/
+COPY customer-service/nest-cli.json customer-service/tsconfig*.json /app/customer-service/
+# This copies both schema.prisma and migrations folder
+COPY customer-service/prisma /app/customer-service/prisma/
 
-# Copy source files
-COPY src ./src
-COPY test ./test
+# Install deps & generate client
+RUN pnpm install --frozen-lockfile \
+  && pnpm prisma generate
 
-# Build the application
+# Copy source, build
+COPY customer-service/src /app/customer-service/src/
 RUN pnpm build
 
-# Generate Prisma client (migrations will run on app startup)
-RUN pnpm prisma generate
-
-# Stage 2: Run the application
-FROM node:18-alpine
-
-# Set working directory
-WORKDIR /app
-
-# Enable pnpm
-RUN corepack enable && corepack prepare pnpm@10.10.0 --activate
+# ---- Final stage: runtime ----
+FROM base AS runtime
+WORKDIR /app/customer-service
 
 # Copy built artifacts from builder
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/package.json ./
-COPY --from=builder /app/pnpm-lock.yaml ./
-COPY --from=builder /app/prisma ./prisma
-
-# Create non-root user
-RUN addgroup -S appgroup && \
-    adduser -S appuser -G appgroup && \
-    chown -R appuser:appgroup /app
-
-# Switch to non-root user
-USER appuser
+COPY --from=builder /app/customer-service/node_modules /app/customer-service/node_modules/
+COPY --from=builder /app/customer-service/dist /app/customer-service/dist/
+COPY --from=builder /app/customer-service/prisma /app/customer-service/prisma/
+COPY --from=builder /app/customer-service/package.json /app/customer-service/
+COPY --from=builder /app/customer-service/pnpm-lock.yaml /app/customer-service/
 
 # Health check
 HEALTHCHECK --interval=30s --timeout=3s \
-  CMD wget --no-verbose --tries=1 --spider http://localhost:3000/api/health || exit 1
+  CMD wget --no-verbose --tries=1 --spider http://localhost:3000/health || exit 1
 
 # Expose port
 EXPOSE 3000
 
-# Start the application (will run migrations on startup)
+# Start the application
 CMD ["sh", "-c", "pnpm prisma migrate deploy && pnpm start:prod"]
