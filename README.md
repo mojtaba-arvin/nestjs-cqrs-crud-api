@@ -32,17 +32,59 @@ http://localhost:3000/api
 ### Notes:
 
 - Terminus healthcheck is available via the `/health` endpoint.
-- To run `Jest` tests, use `docker-compose -f docker-compose.test.yml up --build`
-- The database schema is located at `customer-service/prisma/schema.prisma`
-- Custom `IAppLogger` is injected via NestJS dependency injection
-- Masked sensitive customer data in logs
-- Global ‍‍`ResponseInterceptor` is used to format API responses consistently.
-- Global `HttpExceptionFilter` handles and formats exceptions across the app.
-- Ensures at least one field is present in update requests using `PipeTransform`
-- Defines a paginated response `DTO` that includes metadata
--
+- `Jest` tests are run using `docker-compose -f docker-compose.test.yml up --build`.
+- The database schema is located at `customer-service/prisma/schema.prisma`.
+- Custom `IAppLogger` was injected via NestJS dependency injection.
+- Sensitive customer data was masked in logs.
+- Global `ResponseInterceptor` was used to format API responses consistently.
+- Global `HttpExceptionFilter` handled and formatted exceptions across the app.
+- Ensured at least one field is present in update requests using `PipeTransform`.
+- A paginated response `DTO` was defined to include metadata.
 
----
+## The project structure:
+
+```markdown
+.
+├── customer-service
+│ ├── dist
+│ ├── package.json
+│ ├── prisma
+│ │ ├── migrations
+│ │ └── schema.prisma
+│ ├── test
+│ │ ├── mocks
+│ │ └── setup
+│ └── src
+│ ├── main.ts
+│ ├── app.module.ts
+│ ├── common
+│ │ ├── exceptions
+│ │ ├── filters
+│ │ ├── interceptors
+│ │ ├── logger
+│ │ ├── utils
+│ │ └── validations
+│ ├── domain
+│ │ └── customer
+│ │ └── events
+│ ├── application
+│ │ ├── command
+│ │ ├── handlers
+│ │ ├── queries
+│ │ └── services
+│ ├── interface
+│ │ ├── controllers
+│ │ ├── docs
+│ │ ├── dtos
+│ │ └── pipes
+│ └── infrastructure
+│ ├── health
+│ ├── prisma
+│ └── repositories
+├── docker-compose.yml
+├── Dockerfile
+└── README.md
+```
 
 # CRUD Code Test
 
