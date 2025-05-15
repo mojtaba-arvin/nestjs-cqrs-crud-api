@@ -1,4 +1,50 @@
-# CRUD Code Test 
+# Customer Service Project
+
+This project is related to **Customer Service**, which includes API endpoints using Nestjs in CQRS pattern and PostgreSQL database to manage customer and event data.
+
+## Getting Started
+
+### Prerequisites
+
+- Docker
+- Docker Compose
+
+### Setup Instructions
+
+1. **Setup ‍‍‍.env**
+
+```bash
+ cp .env.example .env
+```
+
+2. **Run**
+
+```bash
+ docker-compose up --build
+```
+
+3. **Access Swagger UI**
+
+```bash
+http://localhost:3000/api
+```
+
+### Notes:
+
+- Terminus healthcheck is available via the `/health` endpoint.
+- To run `Jest` tests, use `docker-compose -f docker-compose.test.yml up --build`
+- The database schema is located at `customer-service/prisma/schema.prisma`
+- Custom `IAppLogger` is injected via NestJS dependency injection
+- Masked sensitive customer data in logs
+- Global ‍‍`ResponseInterceptor` is used to format API responses consistently.
+- Global `HttpExceptionFilter` handles and formats exceptions across the app.
+- Ensures at least one field is present in update requests using `PipeTransform`
+- Defines a paginated response `DTO` that includes metadata
+-
+
+---
+
+# CRUD Code Test
 
 Please read each note very carefully!
 Feel free to add/change the project structure to a clean architecture to your view.
@@ -6,6 +52,7 @@ and if you are not able to work on the FrontEnd project, you can add a Swagger U
 in a new Front project.
 
 Create a simple CRUD application with [NestJS](https://nestjs.com/) that implements the below model:
+
 ```
 Customer {
 	FirstName
@@ -30,7 +77,7 @@ Create a NestJS template project
 
 ### Validations
 
-- During Create; validate the phone number to be a valid *mobile* number only (Please use [Google LibPhoneNumber](https://github.com/google/libphonenumber) to validate number at the backend).
+- During Create; validate the phone number to be a valid _mobile_ number only (Please use [Google LibPhoneNumber](https://github.com/google/libphonenumber) to validate number at the backend).
 
 - A Valid email and a valid bank account number must be checked before submitting the form.
 
@@ -43,8 +90,10 @@ Create a NestJS template project
 - Store the phone number in a database with minimized space storage (choose `varchar`/`string`, or `ulong` whichever store less space).
 
 ### Delivery
+
 - Please clone this repository in a new GitHub repository in private mode and share with ID: `mason-chase` in private mode on github.com, make sure you do not erase my commits and then create a [pull request](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/about-pull-requests) (code review).
 
 ## Nice to do:
+
 - Front-end Web (React)
 - Docker-compose project that loads the database service automatically, which `docker-compose up`
