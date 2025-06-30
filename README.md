@@ -1,6 +1,31 @@
-# Customer Service Project
+# NestJS Customer CRUD API with CQRS & Clean Architecture
 
-This project is related to **Customer Service**, which includes API endpoints using Nestjs in CQRS pattern and PostgreSQL database to manage customer and event data.
+![CQRS](https://img.shields.io/badge/architecture-CQRS-blueviolet)
+![Clean Architecture](https://img.shields.io/badge/pattern-Clean%20Architecture-success)
+![Domain-Driven Design](https://img.shields.io/badge/methodology-DDD-blue)
+![Event Sourcing](https://img.shields.io/badge/pattern-Event%20Sourcing-important)
+![NestJS](https://img.shields.io/badge/framework-NestJS-red)
+![Prisma](https://img.shields.io/badge/ORM-Prisma-blue)
+![PostgreSQL](https://img.shields.io/badge/database-PostgreSQL-informational)
+![TypeScript](https://img.shields.io/badge/language-TypeScript-3178C6)
+![Jest](https://img.shields.io/badge/testing-Jest-C21325)
+![Docker](https://img.shields.io/badge/container-Docker-2496ED)
+
+A NestJS CRUD API for customer management with **CQRS** and **Clean Architecture**. Features PostgreSQL, Prisma ORM, input validation (phone/email/IBAN), Docker support, Swagger docs, and Jest tests. Follows DDD principles for scalable backend development.
+
+## Key Features
+
+- **CQRS Architecture**: Clear separation of commands and queries
+- **Domain-Driven Design**: Focused business logic implementation
+- **Comprehensive Validation**:
+  - Phone number validation using `Google LibPhoneNumber`
+  - Email and IBAN validation
+  - Unique customer constraints
+- **Production-ready Infrastructure**:
+  - Health checks via Terminus (`/health` endpoint)
+  - API documentation with Swagger
+  - Consistent response formatting via `ResponseInterceptor`
+  - Global exception handling with `HttpExceptionFilter`
 
 ## Getting Started
 
@@ -13,35 +38,29 @@ This project is related to **Customer Service**, which includes API endpoints us
 
 1. **Setup ‍‍‍.env**
 
-```bash
- cp .env.example .env
-```
+    ```bash
+    cp .env.example .env
+    ```
 
-2. **Run**
+2. **Run the application**
 
-```bash
- docker-compose up --build
-```
+    ```bash
+    docker-compose up --build
+    ```
 
-3. **Access Swagger UI**
+3. **Run tests**
 
-```bash
-http://localhost:3000/api
-```
+    ```bash
+    docker-compose -f docker-compose.test.yml up --build
+    ```
 
-### Notes:
+4. **Access Swagger UI**
 
-- Terminus healthcheck is available via the `/health` endpoint.
-- `Jest` tests are run using `docker-compose -f docker-compose.test.yml up --build`.
-- The database schema is located at `customer-service/prisma/schema.prisma`.
-- Custom `IAppLogger` was injected via NestJS dependency injection.
-- Sensitive customer data was masked in logs.
-- Global `ResponseInterceptor` was used to format API responses consistently.
-- Global `HttpExceptionFilter` handled and formatted exceptions across the app.
-- Ensured at least one field is present in update requests using `PipeTransform`.
-- A paginated response `DTO` was defined to include metadata.
+    ```bash
+    http://localhost:3000/api
+    ```
 
-## The project structure:
+## The project structure
 
 ```markdown
 .
@@ -86,56 +105,42 @@ http://localhost:3000/api
 └── README.md
 ```
 
-# CRUD Code Test
+## Core Implementation
 
-Please read each note very carefully!
-Feel free to add/change the project structure to a clean architecture to your view.
-and if you are not able to work on the FrontEnd project, you can add a Swagger UI
-in a new Front project.
+### Validation Pipeline
 
-Create a simple CRUD application with [NestJS](https://nestjs.com/) that implements the below model:
+- Phone number validation for mobile numbers only
+- IBAN validation for bank accounts
+- Email format validation
+- Unique constraints enforcement
+- Partial update validation (ensures at least one field is present via `PipeTransform`)
 
-```
-Customer {
-	FirstName
-	LastName
-	DateOfBirth
-	PhoneNumber
-	Email
-	BankAccountNumber
-}
-```
+### API Standards
 
-Create a NestJS template project
+- Global `ResponseInterceptor` for consistent API responses
+- Custom exception formatting via `HttpExceptionFilter`
+- Paginated response `DTO` with metadata
+- Sensitive customer data masking in logs
 
-## Practices and patterns:
+### Database Management
 
-- [TDD](https://en.wikipedia.org/wiki/Test-driven_development)
-- [BDD](https://en.wikipedia.org/wiki/Behavior-driven_development)
-- [DDD](https://en.wikipedia.org/wiki/Domain-driven_design)
-- [Clean architecture](https://dev.to/dipakahirav/modern-api-development-with-nodejs-express-and-typescript-using-clean-architecture-1m77)
-- [CQRS](https://en.wikipedia.org/wiki/Command%E2%80%93query_separation#Command_query_responsibility_separation) pattern ([Event sourcing](https://en.wikipedia.org/wiki/Domain-driven_design#Event_sourcing)).
-- Clean git commits that show your work progress, each commit must provide your decision-making process for each change or selection.
+- Prisma ORM with PostgreSQL
+- Schema location: `customer-service/prisma/schema.prisma`
+- Automatic migrations on startup
+- Isolated test database (created/destroyed during test runs)
 
-### Validations
+### Testing
 
-- During Create; validate the phone number to be a valid _mobile_ number only (Please use [Google LibPhoneNumber](https://github.com/google/libphonenumber) to validate number at the backend).
+- `Jest` test configuration
+- Database setup/teardown hooks
 
-- A Valid email and a valid bank account number must be checked before submitting the form.
+### Monitoring & Health Checks
 
-- Customers must be unique in the database: By `Firstname`, `Lastname`, and `DateOfBirth`.
+- Terminus healthcheck available at `/health` endpoint
+- Includes database connectivity check
+- Custom health indicators can be added
 
-- Email must be unique in the database.
+### Custom Components
 
-### Storage
-
-- Store the phone number in a database with minimized space storage (choose `varchar`/`string`, or `ulong` whichever store less space).
-
-### Delivery
-
-- Please clone this repository in a new GitHub repository in private mode and share with ID: `mason-chase` in private mode on github.com, make sure you do not erase my commits and then create a [pull request](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/about-pull-requests) (code review).
-
-## Nice to do:
-
-- Front-end Web (React)
-- Docker-compose project that loads the database service automatically, which `docker-compose up`
+- `IAppLogger`: Custom logger interface injected via NestJS DI
+- Domain-specific events for customer operations
